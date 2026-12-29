@@ -63,6 +63,7 @@ namespace XGBP.Design
         // Leitura com Configuracoes aberto: radios, redes e Luz noturna a cada 3 s, dispositivos a cada 6 s, varredura so ao entrar em Wi-Fi.
         void ConnectionsTick()
         {
+            ScreenTick();
             if (verify || disposed || connectionsBusy || panel != 5 || !window.IsVisible || DateTime.UtcNow < connectionsNextRead) return;
             connectionsBusy = true; connectionsNextRead = DateTime.UtcNow.AddSeconds(3);
             bool scan = connectionsScan; connectionsScan = false;
@@ -99,7 +100,7 @@ namespace XGBP.Design
             foreach (var r in new[] { wifiRadio, btRadio }) text.Append("|" + (r == null ? "?" : r.Describe()));
             if (wifiState != null) { text.Append("|" + wifiState.Adapter + wifiState.Note); foreach (var n in wifiState.Networks) text.Append("|" + n.Profile + n.Connected + n.InRange + n.Bars); }
             if (btDevices != null) foreach (var d in btDevices) text.Append("|" + d.Key + d.Name + d.Connected + d.AudioControl);
-            text.Append("|g" + GHubHeadsetSignature());
+            text.Append("|g" + GHubHeadsetSignature() + ScreenSignature());
             return text.ToString();
         }
         // So as redes salvas em alcance aparecem; as demais ficam no Wi-Fi do Windows. Com o radio desligado, nenhuma.
@@ -121,7 +122,7 @@ namespace XGBP.Design
             // Uma leitura nova nao reconstroi o painel no meio do arraste do volume dos sons.
             if (soundVolumeSlider != null && soundVolumeSlider.IsMouseCaptureWithin) return;
             var focused = Keyboard.FocusedElement as Control;
-            RebuildSettings(focused != null && actions.Contains(focused) ? focused.Tag as string : null);
+            ArriveWithMotion(delegate { RebuildSettings(focused != null && actions.Contains(focused) ? focused.Tag as string : null); });
         }
 
         // Pagina principal (ADR 0112): o que se usa do sofa no topo, os ajustes ocasionais no meio e, no fim, o que se configura
@@ -129,6 +130,8 @@ namespace XGBP.Design
         void BuildSettings()
         {
             connectionsSignature = SettingsSignature();
+            if (settingsPage == "screen" || screenTrial != null) { settingsPage = "screen"; BuildScreenPage(); return; } // ADR 0127
+            screenOpen = null;
             if (settingsPage == "wifi") { BuildWifiPage(); return; }
             if (settingsPage == "bluetooth") { BuildBluetoothPage(); return; } if (settingsPage == "tv") { BuildTvPage(); return; } // ADR 0110
             if (settingsPage == "history") { BuildHistoryPage(); return; }
@@ -146,14 +149,14 @@ namespace XGBP.Design
             RadioRow("bluetooth", "Bluetooth", btRadio);
             RadioRow("wifi", "Wi-Fi", wifiRadio);
             Caption("TELA");
-            AddTvSetting(); NightLightRow(); // ADR 0110
+            AddScreenSetting(); AddTvSetting(); NightLightRow(); // ADRs 0127 e 0110
             Caption("CONTROLE");
-            var dsx = Action("DSX · ajustes do controle", OpenDsx); dsx.Tag = "dsx"; dsx.ToolTip = "Abre o DSX para ajustar o DualSense";
+            OutsideRow("DSX · ajustes do controle", "dsx", OpenDsx, "Abre o DSX para ajustar o DualSense");
             AddButtonIconsSetting(); AddWakeSetting(); // ADR 0102
             Caption("TECLADO VIRTUAL");
             AddKeyboardSettings();
             Caption("INTERFACE");
-            AddRailSetting(); AddSoundSetting(); AddMotionSetting();
+            AddRailSetting(); AddPanelMaterialSetting(); AddAccentSetting(); AddSoundSetting(); AddMotionSetting();
             Caption("ABRIR A BARRA");
             AddDesktopWinGSetting(); AddAppVolumeSetting();
             Caption("MODO XBOX");
@@ -162,12 +165,15 @@ namespace XGBP.Design
             AddLaunchSettings();
             Caption("SISTEMA");
             AddHistorySetting();
-            Action("Configurações do Windows", OpenWindowsSettings).Tag = "windows-settings";
-            Action("Configurações da Steam", OpenSteamSettings).Tag = "steam-settings";
+            OutsideRow("Configurações do Windows", "windows-settings", OpenWindowsSettings, "Configurações do Windows · abre no Windows");
+            OutsideRow("Configurações da Steam", "steam-settings", OpenSteamSettings, "Configurações da Steam · abre na Steam");
             Caption("SOBRE");
-            body.Children.Add(Text("XGB_P · V." + ProductVersionText, 19, "Muted"));
-            Action("Encerrar XGB_P", delegate { app.Shutdown(); }).Tag = "shutdown";
+            var version = Text("XGB_P · V." + ProductVersionText, 16, "Muted"); version.Margin = new Thickness(12, 0, 12, 8); body.Children.Add(version);
+            ConnectionButton(body, "Encerrar XGB_P", "", "shutdown", delegate { app.Shutdown(); });
         }
+        // Abre outro programa: a mesma linha das demais, com a seta de saida.
+        void OutsideRow(string name, string tag, Action callback, string tip)
+        { var row = ConnectionButton(body, name, "↗", tag, callback); row.ToolTip = tip; System.Windows.Automation.AutomationProperties.SetName(row, tip); }
         // A mesma versao do executavel (AssemblyInfo.cs), sem uma oitava copia do numero no codigo.
         static string ProductVersionText
         {
@@ -363,6 +369,7 @@ namespace XGBP.Design
         bool ConnectionsBack()
         {
             if (panel != 5) return false;
+            if (ScreenBack()) return true;
             if (connectionConfirm != null)
             {
                 string back = connectionConfirm == "forget" ? "net-forget" : connectionConfirm == "remove" ? "bt-remove" : "history-clear";
@@ -404,7 +411,12 @@ namespace XGBP.Design
                 Dispatch(delegate { done(x); });
             });
         }
-        StackPanel MenuBox() { var box = new StackPanel { Margin = new Thickness(16, 0, 0, 6) }; body.Children.Add(box); return box; }
+        StackPanel MenuBox()
+        {
+            var box = new StackPanel { Margin = new Thickness(16, 0, 0, 6) }; body.Children.Add(box);
+            box.GotKeyboardFocus += delegate { box.BringIntoView(); }; // todas as opcoes a vista, nao so a em foco
+            return box;
+        }
         void ConnectionNote(string text) { var t = Text(text, 14, "Muted"); t.Margin = new Thickness(2, 0, 0, 8); body.Children.Add(t); }
         void ConnectionQuestion(Panel box, string text) { var t = Text(text, 15, "TextPrimary"); t.Margin = new Thickness(2, 2, 0, 6); box.Children.Add(t); }
         // Linha de duas colunas no padrao dos botoes compactos: nome a esquerda, estado a direita.

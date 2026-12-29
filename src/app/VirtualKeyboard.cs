@@ -26,15 +26,6 @@ using XGBP.Input;
 
 namespace XGBP.Design
 {
-    [DataContract]
-    sealed class KeyboardPreferenceState
-    {
-        [DataMember(IsRequired = true)] public int Version = 1;
-        [DataMember(IsRequired = true)] public bool AutoOpen = true;
-        [DataMember(IsRequired = true)] public bool KeySounds = true;
-        [DataMember(IsRequired = true)] public string Position = "auto";
-        public KeyboardPreferenceState Copy() { return new KeyboardPreferenceState { AutoOpen = AutoOpen, KeySounds = KeySounds, Position = Position }; }
-    }
     static class KeyboardSettings
     {
         public static readonly string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "XGB_P", "settings", "keyboard.json");
@@ -63,7 +54,7 @@ namespace XGBP.Design
     {
         const double KbUnit = 68, KbGap = 6, KbKeyHeight = 60, KbStripHeight = 38, KbRowGap = 6;
         const int KbHoldMs = 450, KbAutoHideMs = 400, KbPendingMs = 6000, KbResumeMs = 1800, KbNoticeMs = 3000;
-        const string KbBlockedText = "Este app roda como administrador. Para digitar nele, ligue “Sempre executar como administrador” em Configurações.";
+        const string KbBlockedText = "Este app roda como administrador. Para digitar nele, ligue “Sempre como administrador” em Configurações.";
         static readonly string[] KbExcludedExes = { "dsx.exe", "textinputhost.exe", "lockapp.exe", "logonui.exe", "consent.exe", "xgbdesignpreview.exe", "xgb_p.exe" };
         static readonly KeyDef KbBackspaceKey = new KeyDef { Id = "backspace", Kind = KeyKind.Key, Vk = TextInput.Back, Repeat = true };
         static readonly KeyDef KbSpaceKey = new KeyDef { Id = "space", Kind = KeyKind.Key, Vk = TextInput.Space };
@@ -146,10 +137,10 @@ namespace XGBP.Design
                 kbSteamLayout = delegate { return null; };
                 kbSteamRun = delegate(Action body) { body(); };
                 kbSteamMarker = Path.Combine(Output, "steam-input-fixture", "steam-input-teclado.txt");
-                kbWrite = delegate { };
+                kbWrite = delegate { }; systemInputIdle = delegate { return 0; };
                 return;
             }
-            kbPrefs = KeyboardSettings.Load();
+            kbPrefs = KeyboardSettings.Load(); systemKeyboardFactory = NewSystemKeyboardWatcher;
             kbWrite = delegate(KeyboardPreferenceState state) { GameFiles.Write(KeyboardSettings.FilePath, state); };
             kbSteamRun = delegate(Action body) {
                 if (!steamInputWork.Enqueue(delegate { try { body(); } catch (Exception ex) { WriteLog("teclado: steam input falhou | " + ex.Message); } }))
@@ -177,7 +168,8 @@ namespace XGBP.Design
                 }
                 catch (Exception ex) { WriteLog("teclado: falha ao liberar a Steam apos encerramento anterior | " + ex.Message); }
             }
-            WriteLog("teclado: preferencias | auto=" + kbPrefs.AutoOpen + "; posicao=" + kbPrefs.Position + "; sons=" + kbPrefs.KeySounds);
+            WriteLog("teclado: preferencias | auto=" + kbPrefs.AutoOpen + "; posicao=" + kbPrefs.Position + "; sons=" + kbPrefs.KeySounds +
+                "; fechar o do Windows nos jogos=" + kbPrefs.CloseWindowsInGames);
         }
 
         static bool KeyboardExcludedPath(string path)
@@ -987,6 +979,7 @@ namespace XGBP.Design
             position.ToolTip = "Automática: embaixo, ou em cima quando embaixo cobriria o campo. R3 troca durante o uso.";
             var sounds = ToggleSetting(body, "Sons das teclas", kbPrefs.KeySounds, "keyboard-sounds", ToggleKeyboardSounds);
             sounds.ToolTip = "Som curto ao teclar e ao andar entre as teclas. Abrir e fechar seguem os sons da interface.";
+            AddSystemKeyboardSetting();
         }
         static string KbPositionText(string position) { return position == "top" ? "em cima" : position == "bottom" ? "embaixo" : "automática"; }
         void ToggleKeyboardAuto()
@@ -1011,7 +1004,8 @@ namespace XGBP.Design
                 kbWrite(next); kbPrefs = next;
                 if (window.IsVisible && panel == 5) RebuildSettings(tag);
                 Feedback(message);
-                WriteLog("teclado: preferencias | auto=" + next.AutoOpen + "; posicao=" + next.Position + "; sons=" + next.KeySounds);
+                WriteLog("teclado: preferencias | auto=" + next.AutoOpen + "; posicao=" + next.Position + "; sons=" + next.KeySounds +
+                    "; fechar o do Windows nos jogos=" + next.CloseWindowsInGames);
                 EnsureKeyboardWatcher();
             }
             catch (Exception ex) { Feedback("Não foi possível salvar a preferência do teclado.", FeedbackKind.Error); WriteLog("teclado: preferencia falhou | " + ex.Message); }
@@ -1020,6 +1014,7 @@ namespace XGBP.Design
         void DisposeKeyboard()
         {
             kbPending = IntPtr.Zero;
+            if (systemKeyboard != null) { systemKeyboard.Dispose(); systemKeyboard = null; }
             if (kbWatcher != null) { try { kbWatcher.Dispose(); } catch (Exception) { } kbWatcher = null; }
             if (kbSteamHeld || !verify && File.Exists(kbSteamMarker))
             {

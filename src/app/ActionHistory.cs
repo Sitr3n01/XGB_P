@@ -174,6 +174,7 @@ namespace XGBP.Design
                 case "7": return "Lojas";
                 case "8": return "Gravação";
                 case "9": return "AMD";
+                case RemotePlayScope: return "Remote Play";
                 case "5/wifi": return "Wi-Fi";
                 case "5/bluetooth": return "Bluetooth";
                 case "5/tv": return "TV Samsung";

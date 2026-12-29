@@ -268,7 +268,7 @@ namespace XGBP.Input
         public string Label;
         public BatterySource BatterySource;
         public string[] Ancestors = new string[0];
-        public string Product = "?";
+        public string Product = "?"; public bool FromViGEmBus; // PadOrigin.cs (ADR 0123)
         public int InputReportLength = 64;
         public SafeFileHandle Handle;
 
@@ -357,7 +357,7 @@ namespace XGBP.Input
             foreach (var dev in found)
             {
                 lock (known) { if (known.Contains(dev.Path)) continue; }
-                string access = dev.TryOpen();
+                string access = PadOrigin.Refusal(dev) ?? dev.TryOpen();
                 if (dev.Handle == null)
                 {
                     string prev;
@@ -485,7 +485,7 @@ namespace XGBP.Input
         }
     }
 
-    public static class Hid
+    public static partial class Hid
     {
         public const uint GENERIC_READ = 0x80000000;
         public const uint FILE_SHARE_READ = 1, FILE_SHARE_WRITE = 2, OPEN_EXISTING = 3, FILE_FLAG_OVERLAPPED = 0x40000000;
@@ -551,8 +551,8 @@ namespace XGBP.Input
             return result.ToArray();
         }
 
-        // Caminhos USB/virtual usam "vid_054c&pid_0ce6"; os Bluetooth usam "vid&0002054c_pid&0ce6".
-        public static List<HidDevice> FindDualSenses()
+        // Dispositivos HID presentes que kindOf reconhece pelo caminho em minusculas (DualSenseKind e RemotePadKind, em PadOrigin.cs).
+        public static List<HidDevice> Find(Func<string, string> kindOf)
         {
             var list = new List<HidDevice>();
             Guid g;
@@ -574,15 +574,14 @@ namespace XGBP.Input
                     var info = new SP_DEVINFO_DATA { cbSize = Marshal.SizeOf(typeof(SP_DEVINFO_DATA)) };
                     if (!SetupDiGetDeviceInterfaceDetail(set, ref d, buf, req, out req, ref info)) continue;
                     string path = Marshal.PtrToStringUni(new IntPtr(buf.ToInt64() + 4));
-                    string p = path.ToLowerInvariant();
-                    bool usb = p.Contains("vid_054c&pid_0ce6") || p.Contains("vid_054c&pid_0df2");
-                    bool bt = p.Contains("vid&0002054c_pid&0ce6") || p.Contains("vid&0002054c_pid&0df2");
-                    if (!usb && !bt) continue;
+                    string kind = kindOf(path.ToLowerInvariant());
+                    if (kind == null) continue;
                     // "&mi_" aparece no fisico USB e tambem no virtual do DSX (barramento ViGEm).
                     var dev = new HidDevice();
                     dev.Path = path;
-                    dev.Kind = bt ? "BT" : "USB";
+                    dev.Kind = kind;
                     dev.Ancestors = ReadAncestors(info.DevInst);
+                    dev.FromViGEmBus = PadOrigin.FromViGEmBus(PadOrigin.Services(info.DevInst));
                     dev.BatterySource = ClassifyBatterySource(dev.Kind, dev.Ancestors);
                     list.Add(dev);
                 }

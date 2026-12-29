@@ -54,8 +54,10 @@ namespace XGBP.Design
                 networkState = new NetworkState { Kind = "ethernet", Internet = true };
                 SetPanel(5); Show(); window.UpdateLayout();
                 // Pagina principal na ordem da ADR 0112: uso do sofa no topo, o que se configura uma vez e as saidas no fim.
-                string[] expected = { "page-bluetooth", "page-wifi", "radio-bluetooth", "radio-wifi", "page-tv", "night-light", "dsx", "button-icons", "wake-ps",
-                    "keyboard-auto", "keyboard-position", "keyboard-sounds", "rail-layout", "ui-sounds", "ui-sounds-volume", "reduce-motion",
+                string[] expected = { "page-bluetooth", "page-wifi", "radio-bluetooth", "radio-wifi", "page-screen", "page-tv", "night-light",
+                    "dsx", "button-icons", "wake-ps",
+                    "keyboard-auto", "keyboard-position", "keyboard-sounds", "keyboard-windows", "rail-layout", "panel-material",
+                        "windows-color", "ui-sounds", "ui-sounds-volume", "reduce-motion",
                     "launch-desktop-wing", "app-volume", "xbox-taskbar", "exit-xbox-mode", "launch-startup", "launch-admin", "launch-windows",
                     "page-history", "windows-settings", "steam-settings", "shutdown" };
                 ConnectionAssert(actions.Count == expected.Length, "linhas da pagina principal: " + actions.Count);
@@ -64,8 +66,8 @@ string[] sections = { "CONEXÕES", "TELA", "CONTROLE", "TECLADO VIRTUAL", "INTER
                 var captions = new List<string>(); foreach (var child in body.Children) { var t = child as TextBlock; if (t != null && t.Margin.Top == 14 &&
                     t.Margin.Bottom == 9) captions.Add(t.Text); } // margens do Caption
                 ConnectionAssert(string.Join("|", captions) == string.Join("|", sections), "secoes da pagina principal: " + string.Join("|", captions));
-                ConnectionAssert(motionSetting != null && actions.Contains(motionSetting) && actions.Exists(c => c is ContentControl && ((ContentControl)c).Content as
-                    string == "Encerrar XGB_P"), "conteudo das Configuracoes");
+                ConnectionAssert(motionSetting != null && actions.Contains(motionSetting) && ActionLabel("shutdown") == "Encerrar XGB_P",
+                    "conteudo das Configuracoes");
                 ConnectionAssert(ActionLabel("page-wifi") == "Redes Wi-Fi · 4 em alcance", "resumo conta so as redes em alcance: " + ActionLabel("page-wifi"));
                 SaveRender("configuracoes-conexoes");
                 FocusFirstAction(); ConnectionAssert(FocusedTag() == "page-bluetooth", "foco inicial abre uma pagina, sem desligar um radio");
@@ -207,6 +209,7 @@ wifiState.Note = null; RenderSettings(); ConnectionAssert(ActionLabel("page-wifi
             lines.Add("Wi-Fi: adaptador " + wifiState.Adapter + " | redes salvas " + wifiState.Networks.Count + " | em alcance " + wifiState.Networks.FindAll(n =>
                 n.InRange).Count +
                 " | conectadas " + wifiState.Networks.FindAll(n => n.Connected).Count + (wifiState.Note == null ? "" : " | " + wifiState.Note));
+            lines.Add(ScreenLiveReport()); // ADR 0127
             btDevices = Bluetooth.Read();
             lines.Add("Bluetooth: pareados " + btDevices.Count + " | conectados " + btDevices.FindAll(d => d.Connected).Count + " | com audio controlavel " +
                 btDevices.FindAll(d => d.AudioControl).Count +

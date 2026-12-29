@@ -207,7 +207,7 @@ namespace XGBP.Design
                 steamInputPending = true; before = count(SteamInput.Release); ReleaseSteamInputOnExit();
                 check(count(SteamInput.Release) == before + 1 && steamInputCancelled, "encerrar durante o ciclo libera e cancela");
                 check(SteamInputCycleBody().ForceSent == false, "ciclo cancelado nao forca");
-                VerifySteamInputTransfer(check);
+                VerifySteamInputTransfer(check); VerifySteamChannel(check);
                 File.WriteAllText(Path.Combine(Output, "steam-input-verificacao.txt"), "OK: " + checks + " verificacoes. Soltura do PS, geracoes de abertura, desktop e liberacao confirmados por logs novos, entrada de 250 ms, limite de 8 s sem liberar por timeout, reabertura durante ciclo, falhas/rotacao/linhas parciais, transporte restrito, fila compartilhada e recuperacao confirmada.\r\nProtocolo, logs da Steam, foco e relogio substituidos; nenhum protocolo real despachado.\r\n", Encoding.UTF8);
             }
             finally

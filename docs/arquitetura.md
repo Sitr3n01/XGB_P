@@ -12,9 +12,10 @@ Aplicativo residente WPF, x64, em C# 5 sobre o .NET Framework 4.8 que vem com o 
 | `src/lib/games` | Catálogo (Steam, atalhos e lojas), associação de processos, sessões, histórico, imagens e ações serializadas |
 | `src/lib/windows` | Janelas e foco, alternância de apps, teclado (`SendInput`), energia do sistema, inicialização, log da ponte opcional |
 | `src/lib/audio`, `src/lib/media` | Core Audio (dispositivos, volume, mixer) e sessões de mídia do Windows (SMTC) |
-| `src/lib/hardware`, `src/lib/network`, `src/lib/display` | Métricas (HWiNFO, RTSS, modo de energia), estado da rede e rádios, Luz noturna |
+| `src/lib/hardware`, `src/lib/network`, `src/lib/display` | Métricas (HWiNFO, RTSS, modo de energia), estado da rede e rádios, Luz noturna, resolução e várias telas |
 | `src/lib/amd` | Captura do Radeon ReLive pela ferramenta de comandos da AMD e ajustes globais pelo ADLX |
 | `src/lib/tv`, `src/lib/power` | TV Tizen local, credenciais DPAPI, fila/política de energia, observação de retomada e CycleId |
+| `src/lib/remoteplay` | Remote Play: leitura do Sunshine, prova da sessão, perfis e preferências ([ADR 0120](decisoes/0120-remote-play-com-sunshine-e-moonlight.md)) |
 | `tests/` | Suítes de verificação, compiladas só no `XGB_P.Tests.exe` |
 
 ## Ativação
@@ -24,7 +25,8 @@ A API oficial decide entre modo Xbox e desktop, e **estado incerto bloqueia** ([
 | Contexto | Comportamento |
 |---|---|
 | Modo Xbox confirmado | PS e a bandeja abrem e fecham a barra; Win+G também, se a ponte local existir |
-| Desktop confirmado | O PS fica com a Steam; Win+G só abre se o usuário ligar a opção e a ponte existir |
+| Desktop confirmado | Só com **Usar a barra no desktop** ligado: PS e bandeja, e Win+G se a ponte existir ([ADR 0119](decisoes/0119-barra-no-desktop-pelo-ps.md)) |
+| Transmissão do Sunshine provada | As mesmas regras valem para o PS do controle do aparelho, com a opção ligada ([ADR 0123](decisoes/0123-barra-pelo-controle-do-aparelho.md)) |
 | API incerta | Não abre |
 
 O PS é lido direto do HID. Quando a Steam também recebe o PS, a barra abre na soltura e coordena o ciclo de Steam Input; quando só o controle físico o recebe, abre num toque curto, sem ciclo ([ADR 0042](decisoes/0042-ps-pelo-controle-fisico-e-abertura-ao-soltar.md)). Win+G chega por uma ponte local opcional que não faz parte deste repositório: o app só lê o log dela, e sem o log nada acontece ([ADR 0002](decisoes/0002-identidade-do-pacote-da-game-bar.md)).

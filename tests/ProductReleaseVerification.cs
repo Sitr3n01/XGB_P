@@ -122,7 +122,7 @@ namespace XGBP.Design
         void VerifyReleaseSurface()
         {
             var lines = new List<string>();
-            foreach (int page in new[] { 0, 6, 3, 5, 4, StoresPanel })
+            foreach (int page in new[] { 0, 6, 3, 5, 4, StoresPanel, RemotePlayPanel })
             {
                 SetPanel(page); window.UpdateLayout();
                 string text = ProductText(body).ToLowerInvariant();

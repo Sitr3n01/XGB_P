@@ -59,7 +59,7 @@ namespace XGBP.Design
                 mediaCommands = new MediaCommandQueue(c => mediaSend(c), work => work(), done => done());
                 mediaRead = delegate { throw new Exception("Leitura real proibida na regressao"); };
                 Action reset = delegate {
-                    mediaEditing = null; CancelMediaSeek(); mediaDeferred = null; mediaPinned = null;
+                    mediaEditing = null; CancelMediaSeek(); mediaDeferred = null; mediaPinned = mediaHeld = null;
                     audioPending.Clear(); audioInFlight.Clear(); audioSnapshot = ExampleAudio(); mediaSessions = ExampleMedia();
                     sent.Clear(); SetPanel(0); Show(); ClearFeedback();
                 };
@@ -107,7 +107,7 @@ namespace XGBP.Design
 
                 reset(); mediaProgress.Focus(); QueueSeek(80); mediaSwitch.Focus(); SwitchMedia(); SendSeek();
                 check(sent.Count == 0 && mediaSeekTarget < 0, "trocar fonte cancela seek antigo");
-                mediaPinned = "Browser.exe#0"; RenderMedia(); QueueSeek(80); mediaPinned = "Video.exe#0"; SendSeek();
+                mediaPinned = "Browser.exe#0"; RenderMedia(); QueueSeek(80); mediaHeld = null; mediaPinned = "Video.exe#0"; SendSeek();
                 check(sent.Count == 0, "mudanca automatica tambem nao retargeta seek");
                 mediaPinned = "Browser.exe#0"; QueueSeek(80); mediaSessions[0].CoverKey += "-nova-faixa"; SendSeek();
                 check(sent.Count == 0, "troca de faixa invalida seek atrasado");
@@ -138,7 +138,7 @@ namespace XGBP.Design
             {
                 mediaCommands.Dispose(); mediaCommands = oldQueue;
                 mediaSend = oldSend; mediaRead = oldRead; mediaSessions = oldMedia; audioSnapshot = oldAudio;
-                mediaEditing = null; mediaPinned = null; CancelMediaSeek(); mediaRevision = oldRevision; mediaNextRead = oldNextRead;
+                mediaEditing = null; mediaPinned = mediaHeld = null; CancelMediaSeek(); mediaRevision = oldRevision; mediaNextRead = oldNextRead;
                 mediaDeferred = oldDeferred; mediaDeferredRevision = oldDeferredRevision;
                 audioPending.Clear(); foreach (var item in oldPending) audioPending[item.Key] = item.Value;
                 audioInFlight.Clear(); foreach (var item in oldFlight) audioInFlight[item.Key] = item.Value;

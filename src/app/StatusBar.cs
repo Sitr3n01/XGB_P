@@ -183,9 +183,9 @@ namespace XGBP.Design
             if (s.Kind != "none" && !s.Internet)
             {
                 // Selo de alerta: conectado, mas sem internet.
-                var badge = new Shapes.Ellipse { Width = 11, Height = 11, Fill = Brush("Critical"), Stroke = Brush("SurfaceRail"), StrokeThickness = 1.5 };
+                var badge = new Shapes.Ellipse { Width = 11, Height = 11, Fill = Brush("Critical"), Stroke = Brush("SurfaceInk"), StrokeThickness = 1.5 };
                 Canvas.SetLeft(badge, 17); Canvas.SetTop(badge, 10); c.Children.Add(badge);
-                c.Children.Add(IconFill("M 21.8,12.4 H 23.2 V 16.4 H 21.8 Z M 21.8,17.3 H 23.2 V 18.7 H 21.8 Z", "SurfaceRail"));
+                c.Children.Add(IconFill("M 21.8,12.4 H 23.2 V 16.4 H 21.8 Z M 21.8,17.3 H 23.2 V 18.7 H 21.8 Z", "SurfaceInk"));
                 networkBadge = true;
                 name += " · sem internet";
             }
@@ -242,7 +242,7 @@ namespace XGBP.Design
             if (charging && !error)
             {
                 // Selo discreto ao lado, sem cobrir o nivel: raio limpo, sem animacao continua.
-                var badge = new Border { Width = 11, Height = 11, Background = Brush("SurfaceRail"), CornerRadius = new CornerRadius(5.5),
+                var badge = new Border { Width = 11, Height = 11, Background = Brush("SurfaceInk"), CornerRadius = new CornerRadius(5.5),
                     HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, -3, -2) };
                 bolt = new Shapes.Path { Data = Geometry.Parse("M 5.8,0 L 0.8,5.4 H 3.5 L 2.5,10 L 7.5,4.3 H 4.8 Z"), Fill = Brush("AccentText"),
             Width = 7, Height = 9, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };

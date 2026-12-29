@@ -17,14 +17,18 @@ namespace XGBP.Design
     static class SteamInputTransfer
     {
         const int TimeoutMs = 2500, PollMs = 25;
+        // Ensaio do canal com /0 (ADR 0124): o canal responde em 30 a 180 ms; o protocolo, em cerca de 1,1 s.
+        internal const int TrialMs = 1000;
         internal static SteamInputCycle Run(SteamInputAttempt attempt, object dispatchLock, Action<string> send,
-            Func<Func<string>> consoleFactory, Func<Func<string>> contextFactory, Action<int> wait, Func<bool> available)
+            Func<Func<string>> consoleFactory, Func<Func<string>> contextFactory, Action<int> wait, Func<bool> available,
+            SteamChannel channel = null, Action prepare = null)
         {
             var result = new SteamInputCycle { Attempt = attempt };
             Func<string> console = null, context = null;
             bool mayHaveForced = false;
             try
             {
+                if (prepare != null) prepare(); // enquanto o PS ainda esta apertado
                 int elapsed = 0;
                 while (attempt.GuideHeld)
                 {
@@ -37,6 +41,7 @@ namespace XGBP.Design
                 var clock = Stopwatch.StartNew();
                 Send(attempt, dispatchLock, send, SteamInput.ForceDesktop, wait, available, true, ref mayHaveForced);
                 result.ForceSent = true;
+                if (channel != null) result.SlowReason = channel.SlowReason;
                 for (elapsed = 0; ; elapsed += PollMs)
                 {
                     if (!attempt.Allowed()) throw new OperationCanceledException("Abertura cancelada durante a confirmacao.");
@@ -46,12 +51,20 @@ namespace XGBP.Design
                     result.Forced = SteamInputObservation.Executed(received, SteamInput.ForceDesktop);
                     result.DesktopConfirmed = SteamInputObservation.LastContext(selected) == SteamInput.DesktopAppId;
                     if (result.Forced && result.DesktopConfirmed) break;
-                    if (elapsed >= TimeoutMs) throw new TimeoutException("A Steam nao confirmou o contexto de desktop.");
+                    if (elapsed >= TimeoutMs)
+                    {
+                        if (channel != null && !result.Forced) channel.Unconfirmed();
+                        throw new TimeoutException("A Steam nao confirmou o contexto de desktop.");
+                    }
                     wait(PollMs);
                 }
                 result.ForceMs = (int)clock.ElapsedMilliseconds;
             }
-            catch (Exception ex) { result.Error = ex.Message; result.Cancelled = ex is OperationCanceledException; }
+            catch (Exception ex)
+            {
+                result.Error = ex.Message; result.Cancelled = ex is OperationCanceledException;
+                if (channel != null && ex is SteamDeliveryUncertainException) channel.Unconfirmed();
+            }
             // Mesmo uma entrega incerta pode ter forçado o desktop. Sempre tentar desfazer,
             // mas preservar o diario se a ordem nao puder ser confirmada.
             if (mayHaveForced)
@@ -63,14 +76,34 @@ namespace XGBP.Design
                     Func<string> releaseLog = null;
                     try { releaseLog = consoleFactory(); } catch (Exception ex) { result.Error = ex.Message; }
                     bool ignored = false;
-                    Send(attempt, dispatchLock, send, SteamInput.Release, wait, available, false, ref ignored); result.ReleaseSent = true;
+                    if (channel != null) channel.BeginTrial();
+                    try { Send(attempt, dispatchLock, send, SteamInput.Release, wait, available, false, ref ignored); }
+                    catch (SteamDeliveryUncertainException)
+                    {
+                        // Repetir a limpeza por outro caminho e seguro; a forcada, nunca (ADR 0074).
+                        if (channel == null || !channel.OnTrial) throw;
+                        channel.Unconfirmed(); Send(attempt, dispatchLock, send, SteamInput.Release, wait, available, false, ref ignored);
+                    }
+                    finally { if (channel != null) channel.EndTrial(); }
+                    result.ReleaseSent = true;
                     if (releaseLog == null) throw new IOException("A liberacao nao pode ser confirmada sem um log novo.");
                     for (int elapsed = 0; ; elapsed += PollMs)
                     {
                         string received = releaseLog();
                         if (received == null) throw new IOException("Log da liberacao indisponivel.");
-                        if (SteamInputObservation.Executed(received, SteamInput.Release)) { result.Released = true; break; }
-                        if (elapsed >= TimeoutMs) throw new TimeoutException("A Steam nao confirmou a liberacao.");
+                        if (SteamInputObservation.Executed(received, SteamInput.Release))
+                        { result.Released = true; result.ChannelProven = channel != null && channel.Confirmed(); break; }
+                        if (channel != null && channel.OnTrial && elapsed >= TrialMs)
+                        {
+                            // Primeira vez do canal nesta Steam, sem resposta: a mesma limpeza segue pelo protocolo.
+                            channel.Unconfirmed(); elapsed = 0;
+                            Send(attempt, dispatchLock, send, SteamInput.Release, wait, available, false, ref ignored);
+                        }
+                        if (elapsed >= TimeoutMs)
+                        {
+                            if (channel != null) channel.Unconfirmed();
+                            throw new TimeoutException("A Steam nao confirmou a liberacao.");
+                        }
                         wait(PollMs);
                     }
                     string final = console == null ? null : console();

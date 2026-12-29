@@ -30,19 +30,20 @@ namespace XGBP.Design
             if (powerConfirmation.HasValue)
             {
                 var selected = powerConfirmation.Value;
-                body.Children.Add(Text(PowerLabel(selected) + " o computador?", 21, "TextPrimary"));
-                body.Children.Add(Text(selected == SystemPowerAction.Suspend ?
+                ConfirmationText(PowerLabel(selected) + " o computador?", selected == SystemPowerAction.Suspend ?
                     "O Windows colocará o computador em suspensão. Jogos pausados pelo XGB_P serão retomados antes de continuar." :
-            "Salve seu trabalho antes de continuar. Jogos pausados pelo XGB_P serão retomados; o Windows poderá p" +"edir para fechar aplicativos.", 15, "Muted"));
+                    "Salve seu trabalho antes de continuar. Jogos pausados pelo XGB_P serão retomados; o Windows poderá pedir para fechar aplicativos.");
                 if (selected == SystemPowerAction.Suspend) { AddWakeSuspendNote(); AddTvSuspendNote(); }
-                Action("Cancelar", delegate { powerConfirmation = null; SetPanel(4); FocusFirstAction(); }).Tag = "system-power-cancel";
-                Action("Confirmar · " + PowerLabel(selected), ConfirmSystemPower).Tag = "system-power-confirm";
+                AddRemotePowerNote();
+                ConnectionButton(body, "Cancelar", "", "system-power-cancel", delegate { powerConfirmation = null; SetPanel(4); FocusFirstAction(); });
+                ConnectionButton(body, "Confirmar · " + PowerLabel(selected), "", "system-power-confirm", ConfirmSystemPower);
                 return;
             }
             foreach (SystemPowerAction action in new[] { SystemPowerAction.Suspend, SystemPowerAction.Restart, SystemPowerAction.Shutdown })
             {
                 var selected = action;
-                Action(PowerLabel(action), delegate { RequestSystemPower(selected); }).Tag = "system-power-" + action.ToString().ToLowerInvariant();
+                ConnectionButton(body, PowerLabel(action), "", "system-power-" + action.ToString().ToLowerInvariant(), delegate {
+                    RequestSystemPower(selected); });
             }
             AddExitGamingMode();
             AddTvPowerButtons();
@@ -86,7 +87,7 @@ namespace XGBP.Design
             if (soundPreferencesDirty || appearanceDirty)
             { Feedback("Não foi possível salvar todas as preferências. Confira o armazenamento antes de continuar.", FeedbackKind.Warning); return; }
             var selected = powerConfirmation.Value;
-            bool byPad = controllerInvocation;
+            bool byPad = controllerInvocation && !RemoteOwnsBar; // a TV so acompanha o controle local
             powerConfirmation = null; systemPowerBusy = true;
             CancelSteamNavigation(); ClearHeld(); Hide(true);
             WriteLog("energia: confirmada pelo usuario | " + selected);
@@ -103,8 +104,8 @@ namespace XGBP.Design
                     if (!verify && selected == SystemPowerAction.Suspend) TvPowerFailed();
                     WriteLog("energia: falha ou entrega incerta; sem repeticao | " + error.Message);
                     // No desktop, Show so reabre pelo Win+G: o erro volta na mesma barra que pediu a energia.
-                    SetPanel(4); desktopShowByWinG = true;
-                    try { Show(); } finally { desktopShowByWinG = false; }
+                    SetPanel(4); desktopShowAuthorized = true;
+                    try { Show(); } finally { desktopShowAuthorized = false; }
                     Feedback("Não foi possível concluir o pedido. " + error.Message, FeedbackKind.Error);
                     return;
                 }

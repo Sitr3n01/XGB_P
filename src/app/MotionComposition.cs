@@ -96,7 +96,8 @@ namespace XGBP.Design
         Transform heightPanelTransform, heightTopTransform, heightBottomTransform, heightFooterTransform;
         readonly TranslateTransform heightPanelShift = new TranslateTransform(), heightTopShift = new TranslateTransform(),
             heightBottomShift = new TranslateTransform(), heightFooterShift = new TranslateTransform();
-        readonly RectangleGeometry heightRailCrop = new RectangleGeometry(), heightPanelCrop = new RectangleGeometry(), heightBodyCrop = new RectangleGeometry();
+        readonly RectangleGeometry heightRailCrop = new RectangleGeometry(), heightPanelCrop = new RectangleGeometry(),
+            heightBodyCrop = new RectangleGeometry();
         MotionHeightSurface HeightSurface { get { return (MotionHeightSurface)window.FindName("HeightSurface"); } }
         double PresentedSidebarHeight { get { return heightPresenting ? HeightSurface.Value : MotionPart("Sidebar").ActualHeight; } }
 
@@ -107,6 +108,8 @@ namespace XGBP.Design
             ResetHeightPresentation();
             return current;
         }
+        // Abrir ou fechar uma lista pode mudar a altura de um painel curto (ver Flyout): cresce animado, como na troca de painel.
+        void ResizeWithFlyout(Action rebuild) { double height = ReleaseSidebarHeight(); rebuild(); MotionHeight(height); }
         void MotionHeight(double before)
         {
             if (!MotionEnabled || before <= 0) return;
@@ -131,7 +134,7 @@ namespace XGBP.Design
             surface.PanelLeft = panelFrame.TranslatePoint(new Point(), sidebar).X; surface.PanelWidth = panelFrame.ActualWidth;
             surface.Rail = heightRailBackground; surface.Panel = heightPanelBackground; surface.Outline = new Pen(heightPanelBorder.CloneCurrentValue(), 1);
             if (surface.Outline.CanFreeze) surface.Outline.Freeze();
-            surface.Changed = PresentHeight; heightPresenting = true; surface.Visibility = Visibility.Visible;
+            surface.Changed = PresentHeight; heightPresenting = true; surface.Visibility = Visibility.Visible; TrackBackdrop();
             MotionTo(surface, MotionHeightSurface.ValueProperty, after, MotionNormal, before, 0, ResetHeightPresentation);
         }
         static Transform HeightTransform(Transform original, TranslateTransform shift)

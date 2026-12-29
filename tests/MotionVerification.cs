@@ -18,7 +18,14 @@ namespace XGBP.Design
     sealed partial class Preview
     {
         static void MotionAssert(bool value, string message) { if (!value) throw new Exception("Animacoes: " + message); }
-        static void PumpMotion(int milliseconds)
+        // A janela de teste usa o foco real do Windows, e quem usa o PC pode ficar com a frente durante a espera.
+        // So nesse caso (janela desativada) o foco volta ao controle de antes: perder com a janela ativa segue sendo falha.
+        void PumpMotion(int milliseconds)
+        {
+            var focused = Keyboard.FocusedElement as UIElement; WaitMotion(milliseconds);
+            if (focused != null && Keyboard.FocusedElement == null && !window.IsActive && focused.IsVisible) focused.Focus();
+        }
+        static void WaitMotion(int milliseconds)
         {
             var frame = new DispatcherFrame();
             var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(Math.Max(1, milliseconds)) };
@@ -32,7 +39,7 @@ namespace XGBP.Design
             appAvailable = delegate { return true; }; switchApp = delegate { }; appForeground = delegate { return true; };
             audioPending.Clear(); mediaSeekTarget = -1; launchingGame = null; gameConfirmation = null;
             gamesView = ExampleGames(); openApps = ExampleOpenApps(); audioSnapshot = ExampleAudio();
-            mediaSessions = ExampleMedia(); mediaPinned = null; perfSnapshot = ExamplePerf();
+            mediaSessions = ExampleMedia(); mediaPinned = mediaHeld = null; perfSnapshot = ExamplePerf();
         }
         public void InspectMotion()
         {

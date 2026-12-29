@@ -89,12 +89,14 @@ namespace XGBP.Design
         void AddSoundSetting()
         {
             soundSetting = ToggleSetting(body, "Sons da interface", soundsOn, "ui-sounds", delegate { soundsOn = !soundsOn; if (!soundsOn) StopAllSounds(); UpdateSoundSetting(); QueueSoundPreferences(true); });
-            var block = new StackPanel { Margin = new System.Windows.Thickness(0, 2, 0, 8) }; body.Children.Add(block);
-            var label = new DockPanel { Margin = new System.Windows.Thickness(0, 0, 0, 3) }; block.Children.Add(label);
+            // As mesmas bordas internas das linhas (12); o template do slider ja acrescenta 6, como no painel AMD.
+            var block = new StackPanel { Margin = new System.Windows.Thickness(0, 3, 0, 5) }; body.Children.Add(block);
+            var label = new DockPanel { Margin = new System.Windows.Thickness(12, 0, 12, 0) }; block.Children.Add(label);
             soundVolumeText = Text("", 14, "Muted"); soundVolumeText.MinWidth = 44; soundVolumeText.TextAlignment = System.Windows.TextAlignment.Right;
             DockPanel.SetDock(soundVolumeText, Dock.Right); label.Children.Add(soundVolumeText);
-            var name = Text("Volume dos sons", 15, "TextPrimary"); name.TextWrapping = System.Windows.TextWrapping.NoWrap; label.Children.Add(name);
-            soundVolumeSlider = new Slider { Minimum = 0, Maximum = 100, TickFrequency = 1, IsSnapToTickEnabled = true, Height = 34,
+            var name = Text("Volume dos sons", 16, "TextPrimary"); name.TextWrapping = System.Windows.TextWrapping.NoWrap; label.Children.Add(name);
+            soundVolumeSlider = new Slider { Minimum = 0, Maximum = 100, TickFrequency = 1, IsSnapToTickEnabled = true, Height = 28, Margin = new
+                System.Windows.Thickness(6, 0, 6, 0),
                 Style = (System.Windows.Style)window.FindResource("VolumeSlider"), Tag = "ui-sounds-volume", Value = Math.Round(soundVolume * 100) };
             System.Windows.Automation.AutomationProperties.SetName(soundVolumeSlider, "Volume dos sons da interface");
             soundVolumeSlider.ToolTip = "Volume dos sons da interface · esquerda/direita";
@@ -208,7 +210,7 @@ namespace XGBP.Design
         // Ciclos completos: a Biblioteca preserva o painel, os demais destinos o trocam.
         void VerifyRailNavigationSounds()
         {
-            int[] order = { 0, 1, 6, AmdPanel, 3, AmdTuningPanel, 5, 4 };
+            int[] order = { 0, 1, 6, AmdPanel, 3, AmdTuningPanel, RemotePlayPanel, 5, 4 };
             foreach (string direction in new[] { "BAIXO", "CIMA" })
             {
                 returnToHome = false; SetPanel(0); window.UpdateLayout(); rail[0].Focus();
@@ -247,7 +249,7 @@ namespace XGBP.Design
         void VerifySoundRoutes()
         {
             // Os 11 botoes pedidos: mesmo efeito curto por clique, sem selecionar/abrir/transicao adicionais.
-            foreach (int index in new[] { 0, 6, 3, 5, 4 })
+            foreach (int index in new[] { 0, 6, 3, RemotePlayPanel, 5, 4 })
             {
                 returnToHome = false; SetPanel(0); window.UpdateLayout(); int from = soundLog.Count;
                 rail[index].RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));

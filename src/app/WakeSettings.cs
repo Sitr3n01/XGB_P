@@ -131,7 +131,7 @@ namespace XGBP.Design
             string text = WakeSuspendText(wakeState);
             if (text == null) return;
             var line = Text(text, 15, wakeState.Status == WakeStatus.Ready ? "Muted" : "FeedbackWarning");
-            line.Margin = new System.Windows.Thickness(0, 4, 0, 8); body.Children.Add(line);
+            line.Margin = new System.Windows.Thickness(2, 0, 0, 10); body.Children.Add(line);
         }
 
         // Diagnostico somente leitura: a mesma leitura do app, com o tempo gasto. Nada e escrito no sistema.

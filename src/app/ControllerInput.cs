@@ -60,7 +60,9 @@ namespace XGBP.Design
         void OnController(ButtonEvent e)
         {
             if (e == null || e.Button == null) return;
-            if (HandleResumeGuide(e)) return;
+            controllerEventAt = e.Time;
+            // A retomada do PC e do controle local; um PS remoto nao prova que alguem o acordou aqui.
+            if (!RemotePadMonitor.IsRemote(e.Device) && HandleResumeGuide(e)) return;
             if (e.Button == "PS" && !e.Down) { ReleaseGuide(e); return; }
             // PS + outro botao e atalho do DSX (PS como modificador): o toque nao abre a barra. Os analogicos nao contam.
             if (e.Button != "PS" && !e.Button.StartsWith("LS_", StringComparison.Ordinal) && !e.Button.StartsWith("RS_", StringComparison.Ordinal))
@@ -70,10 +72,11 @@ namespace XGBP.Design
             }
             if (e.Time < controllerInputSince) return;
             if ((controllerNow() - e.Time).TotalSeconds > 1) { ClearHeld(); return; }
+            if (!PadOwnsBar(e)) return; // ADR 0123
             // Teclado virtual visivel com a barra fechada: o controle e dele, sem foco (ADR 0052). O PS segue para a barra.
             if (e.Button != "PS" && KeyboardController(e)) return;
             if (!ActivationAllowed()) return;
-            if (e.Button == "PS") { if (GuideActivationAllowed()) PressGuide(e); return; }
+            if (e.Button == "PS") { PressGuide(e); return; } // FSE ou desktop com a opcao ligada (ADR 0119)
             if (e.Button == "MUTE" || e.Button == "CREATE") return;
             if (!ActivationAllowed() || !window.IsVisible || motionClosing) return;
             // A Steam ainda tem o controle (ADR 0043): so fechar; navegar agora agiria tambem no Big Picture.
@@ -108,7 +111,7 @@ namespace XGBP.Design
             else if (e.Button == "L2" || e.Button == "R2") { if (!ProgramsPage(e.Button == "L2" ? -1 : 1)) PageController(e.Button == "L2" ? -1 : 1); }
             else if (e.Button == "TRIANGULO") ControllerPanel(0);
             else if (e.Button == "OPTIONS") ControllerPanel(5);
-            else if (e.Button == "QUADRADO" || e.Button == "R3") ControllerRail();
+            else if (e.Button == "QUADRADO" || e.Button == "R3") { if (e.Button == "R3" || !SwitchMediaByShortcut()) ControllerRail(); } // ADR 0130
             else if (e.Button == "L3") { if (flyout == null) FocusFirstAction(); }
             else if (e.Button == "TOUCHPAD")
             {
@@ -128,7 +131,7 @@ namespace XGBP.Design
             guidePressedAt[device] = e.Time;
             if (!guideCycleActive)
             {
-                guideCycleActive = true; guideCycleStart = e.Time;
+                guideCycleActive = true; guideCycleStart = e.Time; guideCycleDevice = device;
                 guideCycleToggled = guideCycleSteam = guideCyclePhysical = false;
                 // Botao ja apertado antes do PS (Quadrado 7 ms antes, no Win+Tab do DSX as 14:35:23): atalho.
                 guideCycleChord = false;
@@ -155,7 +158,7 @@ namespace XGBP.Design
         void TickGuide()
         {
             if (!guideCycleActive || !guideCycleSteam || guideCycleToggled || guideCycleBounce || guideCycleChord || controllerNow() < guideToggleAt) return;
-            if (!GuideActivationAllowed()) return;
+            if (!ActivationAllowed()) return;
             guideCycleToggled = true; ToggleByGuide(true);
         }
         void ReleaseGuide(ButtonEvent e)
@@ -178,13 +181,15 @@ namespace XGBP.Design
             // Toques de 1 a 28 ms no virtual aparecem ao fim dos atalhos do DSX; nao sao um toque da pessoa.
             if (ms < GuideMinimumMs) { WriteLog("entrada: PS curto demais | " + ms + " ms; sem abrir"); return; }
             if (ms >= GuideLongMs) { WriteLog("entrada: PS longo | " + ms + " ms; sem abrir"); return; }
-            if ((controllerNow() - e.Time).TotalSeconds > 1 || !GuideActivationAllowed()) return;
+            if ((controllerNow() - e.Time).TotalSeconds > 1 || !ActivationAllowed()) return;
             ToggleByGuide(guideCycleSteam);
         }
         void ToggleByGuide(bool steamSaw)
         {
             steamGuidePending = steamSaw;
+            bool open = window.IsVisible && !motionClosing;
             try { RequestActivation("PS"); } finally { steamGuidePending = false; }
+            if (!open && window.IsVisible && !motionClosing) ClaimBar(guideCycleDevice, "PS");
         }
         // Sem soltura confirmada (dispositivo saiu ou modo mudou): o ciclo termina sem abrir nem fechar.
         void GuideDeviceLost(string device)
@@ -219,6 +224,7 @@ namespace XGBP.Design
             GamesBack(); AppCloseBack();
             // Sair da subpagina nao executa nenhuma das escolhas pendentes.
             for (int i = 0; i < 3 && ConnectionsBack(); i++) { }
+            for (int i = 0; i < 3 && RemoteBack(); i++) { }
             AudioBack(); PerfBack();
         }
         void ControllerRail()

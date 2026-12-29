@@ -17,6 +17,8 @@ namespace XGBP.Design
         public string Error;
         public bool DesktopConfirmed, Ready, CanForget, Cancelled;
         public SteamInputAttempt Attempt;
+        // Canal rapido (ADR 0124): por que a forcada foi pelo protocolo, e se este ciclo provou o canal.
+        public string SlowReason; public bool ChannelProven;
     }
     sealed partial class Preview
     {
@@ -60,6 +62,7 @@ namespace XGBP.Design
             if (verify) { ConfigureSteamInputVerification(); return; }
             steamInputRun = RunSteamInputWorker;
             steamInputNotify = Dispatch;
+            StartSteamChannel();
             RecoverSteamInput();
         }
         void ConfigureSteamInputVerification()
@@ -72,6 +75,7 @@ namespace XGBP.Design
             steamInputWait = delegate { };
             steamInputRun = delegate(Func<SteamInputCycle> body) { CompleteSteamInput(body()); };
             steamInputNotify = delegate(Action action) { action(); };
+            steamChannel = null; steamChannelPrepare = null;
             steamInputMarker = Path.Combine(Output, "steam-input-fixture", "steam-input-forcado.txt");
             steamInputPending = steamHideDeferred = steamInputCancelled = steamGuidePending = steamGuideOpening = false;
             if (steamInputAttempt != null) steamInputAttempt.Cancelled = true;
@@ -201,7 +205,7 @@ namespace XGBP.Design
         SteamInputCycle RunSteamInputAttempt(SteamInputAttempt attempt)
         {
             return SteamInputTransfer.Run(attempt, steamInputDispatchSync, steamBarInputLaunch,
-                steamBarConsoleLog, steamBarContextLog, steamInputWait, steamInputAvailable);
+                steamBarConsoleLog, steamBarContextLog, steamInputWait, steamInputAvailable, steamChannel, steamChannelPrepare);
         }
         // Thread propria: protocolo e leitura do console_log da Steam, sem tocar a interface.
         SteamInputCycle SteamInputCycleBody()
@@ -229,6 +233,7 @@ namespace XGBP.Design
             // Entrega incerta ou /0 sem confirmacao: o diario fica para recuperar no proximo inicio.
             if (result.CanForget)
                 try { if (File.Exists(steamInputMarker)) File.Delete(steamInputMarker); } catch (Exception) { }
+            ReportSteamChannel(result);
             WriteLog("steam input: " + (!result.ForceSent ? "layout nao solicitado" :
                 "desktop " + (result.Forced ? "confirmado em " + result.ForceMs + " ms" : "sem confirmacao em " + result.ForceMs + " ms") +
                 "; liberacao " + (!result.ReleaseSent ? "nao despachada" : result.Released ? "confirmada em " + result.ReleaseMs + " ms" : "sem confirmacao em " + result.ReleaseMs + " ms")) +

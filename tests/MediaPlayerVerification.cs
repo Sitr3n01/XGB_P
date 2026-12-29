@@ -27,17 +27,20 @@ namespace XGBP.Design
             video.CoverKey = video.Key + "|" + video.Title;
             return new List<MediaSessionState> { music, video };
         }
+        public void VerifyMediaPlayer() { MotionFixtures(); window.Width = 1920; window.Height = 1080; Show(); window.UpdateLayout();
+            VerifyMedia(); VerifyMediaConflicts(); VerifyMediaSource(); }
         void VerifyMedia()
         {
             var original = mediaSessions; var send = mediaSend; var sent = new List<MediaCommand>();
             try
             {
                 mediaSend = delegate(MediaCommand c) { sent.Add(c); };
-                mediaSessions = ExampleMedia(); mediaPinned = null; audioPending.Clear();
+                mediaSessions = ExampleMedia(); mediaPinned = mediaHeld = null; audioPending.Clear();
                 SetPanel(0); Show(); window.UpdateLayout();
                 if (mediaTransportRow.Count != 3 || mediaProgressRow.Count != 1 || mediaOptionsRow.Count != 5 || mediaSwitch == null)
                     throw new Exception("Falha: controles do player.");
-                if (mediaTitle.Text != "Faixa de exemplo" || !mediaSubtitle.Text.Contains("Navegador") || mediaTotal.Text != "3:35")
+                if (mediaTitle.Text != "Faixa de exemplo" || mediaSubtitle.Text != "Artista de teste" || mediaSourceName.Text != "Navegador" ||
+                    mediaTotal.Text != "3:35")
                     throw new Exception("Falha: dados da faixa.");
                 if (!mediaVolume.IsEnabled || Math.Abs(mediaVolume.Value - 70) > .5) throw new Exception("Falha: volume do app pelo mixer.");
                 if (((ScrollViewer)window.FindName("BodyScroll")).ScrollableHeight > 0) throw new Exception("Falha: player deve caber na Home sem rolagem.");
@@ -99,7 +102,7 @@ namespace XGBP.Design
             }
             finally
             {
-                mediaSend = send; mediaSessions = original; mediaPinned = null; mediaSeekTarget = -1; audioPending.Clear(); SetPanel(0);
+                mediaSend = send; mediaSessions = original; mediaPinned = mediaHeld = null; mediaSeekTarget = -1; audioPending.Clear(); SetPanel(0);
             }
         }
         public void VerifyMediaLive()

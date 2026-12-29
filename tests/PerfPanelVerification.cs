@@ -54,7 +54,7 @@ namespace XGBP.Design
 
                 // Seletor de modo: lista flutuante, foco preso e aplicacao so pela escolha.
                 rail[3].Focus(); Navigate("DIREITA");
-                if ((string)((Control)Keyboard.FocusedElement).Tag != "power-mode" || !((TextBlock)perfModeButton.Content).Text.StartsWith("Desempenho Máximo"))
+                if ((string)((Control)Keyboard.FocusedElement).Tag != "power-mode" || !PanelLabel(perfModeButton).StartsWith("Desempenho Máximo"))
                     throw new Exception("Falha: entrada no seletor de modo.");
                 var cardY = perfText["cpu0"].TranslatePoint(new Point(0, 0), body).Y;
                 Activate(); window.UpdateLayout();
@@ -69,7 +69,8 @@ namespace XGBP.Design
                 FocusPerfTag("power-efficiency");
                 if ((string)((Control)Keyboard.FocusedElement).Tag != "power-efficiency") throw new Exception("Falha: focar modo eficiencia.");
                 Activate();
-                if (applied.Count != 1 || applied[0] != PowerMode.BestEfficiency || perfExpanded || !((TextBlock)perfModeButton.Content).Text.StartsWith("Melhor eficiência") ||
+                if (applied.Count != 1 || applied[0] != PowerMode.BestEfficiency || perfExpanded ||
+                    !PanelLabel(perfModeButton).StartsWith("Melhor eficiência") ||
                     (string)((Control)Keyboard.FocusedElement).Tag != "power-mode") throw new Exception("Falha: aplicar modo de energia.");
                 // As opcoes entram na arvore visual no layout seguinte, como entre dois toques do usuario.
                 Activate(); window.UpdateLayout(); FocusPerfTag("power-efficiency");
@@ -80,7 +81,7 @@ namespace XGBP.Design
                 if (perfExpanded || (string)((Control)Keyboard.FocusedElement).Tag != "power-mode") throw new Exception("Falha: fechar lista de modos.");
                 powerSet = delegate { throw new InvalidOperationException("recusado"); };
                 Activate(); window.UpdateLayout(); FocusPerfTag("power-balanced"); Activate();
-                if (!((TextBlock)window.FindName("Feedback")).Text.Contains("recusado") || !((TextBlock)perfModeButton.Content).Text.StartsWith("Melhor eficiência"))
+                if (!((TextBlock)window.FindName("Feedback")).Text.Contains("recusado") || !PanelLabel(perfModeButton).StartsWith("Melhor eficiência"))
                     throw new Exception("Falha: erro ao mudar o modo.");
 
                 // Sem HWiNFO: so os dados do Windows e a instrucao para ativar o compartilhamento.

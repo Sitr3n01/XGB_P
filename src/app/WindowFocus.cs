@@ -62,7 +62,8 @@ namespace XGBP.Design
         {
             StartInputFocus();
             windowTraceTimer.Tick += delegate { TraceWindowChanges(); };
-            window.Activated += delegate { foregroundSinceOpen = true; };
+            window.Activated += delegate { foregroundSinceOpen = true; gameGuardHeir = IntPtr.Zero; };
+            gameGuardTimer.Tick += delegate { GuardGame(); };
             if (verify) ConfigureWindowFocusVerification();
         }
         // Depois do handle: a camada sai do Alt+Tab/Visao de tarefas. Teste do modo Xbox, ver ADR 0040.
@@ -82,6 +83,7 @@ namespace XGBP.Design
             previousIsApp = delegate { return true; }; frontApp = delegate { return null; }; restoreWindowFocus = delegate { return false; };
             steamOwned = delegate { return true; }; shellCloakedApps = delegate { return new List<string>(); };
             previousSteam = true; lastShellCloaked = null;
+            behindProblem = delegate { return null; }; showBehind = delegate { return true; };
             ConfigureSteamInputVerification();
             previousWindow = null; tracedPreviousWindow = null;
             lastPreviousTrace = lastSteamTrace = null; windowTraceTimer.Stop();
@@ -125,12 +127,14 @@ namespace XGBP.Design
             string result;
             try { result = takeForeground(handle); }
             catch (Exception ex) { result = "falha | " + ex.Message; }
+            PlaceBackdrop();
             WriteLog("foco: barra | " + reason + " | " + result + "; antes=" + before.ToInt64() + "; foreground=" + foregroundRead().ToInt64());
             // Steam/DSX elevados isolam a fila de entrada: so uma barra tambem elevada consegue o foco (ADR 0040). Um aviso por abertura.
             if (result.Contains("erro 5") && !result.Contains("concedido") && !elevationHintShown && !barElevated())
             {
                 elevationHintShown = true;
-                Feedback("A Steam ou o jogo roda como administrador. Para a barra receber o controle, ligue “Sempre executar como administrador” em Configurações.", FeedbackKind.Attention);
+                Feedback("A Steam ou o jogo roda como administrador. Para a barra receber o controle, ligue “Sempre como administrador” em " +
+                    "Configurações.", FeedbackKind.Attention);
             }
         }
         // Pedido negado na abertura: o proximo aperto tenta de novo, no maximo a cada 500 ms, ate a barra ter o foco uma vez.
@@ -144,6 +148,7 @@ namespace XGBP.Design
         }
         void ReleasePreviousWindow(bool restore)
         {
+            ReclaimFromHeir(restore);
             var previous = previousWindow; previousWindow = null;
             try
             {

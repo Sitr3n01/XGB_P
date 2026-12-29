@@ -12,14 +12,13 @@ namespace XGBP.Design
 {
     sealed partial class Preview
     {
-        void VerifyAccentTheme()
+        public void VerifyAccentTheme()
         {
             int checks = 0;
             Action<bool, string> check = delegate(bool value, string label) {
                 checks++; if (!value) throw new Exception("Falha no destaque: " + label);
             };
             var savedRead = accentRead;
-            var original = accentPalette.Source;
             try
             {
                 var surfaces = AccentSurfaces(); var meter = Brush("MeterTrack").Color;
@@ -45,7 +44,7 @@ namespace XGBP.Design
                 var fill = Brush("XboxGreen"); var focus = Brush("FocusGreen"); var text = Brush("AccentText");
                 var directText = Text("destaque", 16, "AccentText");
                 Color critical = Brush("Critical").Color, close = Brush("CloseRed").Color, warning = Brush("FeedbackWarning").Color;
-                Color surface = Brush("SurfacePanel").Color, keyFocus = ((SolidColorBrush)KbFocusEdge).Color;
+                Color keyFocus = ((SolidColorBrush)KbFocusEdge).Color;
                 check(!fill.IsFrozen && !focus.IsFrozen && !text.IsFrozen, "pinceis compartilhados aceitam atualizacao apos aplicar estilos");
                 var templateFrame = (Border)rail[0].Template.FindName("Frame", rail[0]);
                 // WPF pode clonar Freezables no template; a cor visivel deve acompanhar o recurso mesmo assim.
@@ -60,7 +59,7 @@ namespace XGBP.Design
                 check(Keyboard.FocusedElement == focused && panel == currentPanel && body.Children.Count == children && actions[0] == firstControl,
                     "troca preserva foco, painel e controles");
                 check(Brush("Critical").Color == critical && Brush("CloseRed").Color == close && Brush("FeedbackWarning").Color == warning &&
-                    Brush("SurfacePanel").Color == surface && ((SolidColorBrush)KbFocusEdge).Color == keyFocus, "superficies, alertas e teclado cinza preservados");
+                    ((SolidColorBrush)KbFocusEdge).Color == keyFocus, "alertas e teclado cinza preservados");
                 int revision = accentRevision; RefreshAccentTheme();
                 check(revision == accentRevision, "evento repetido da mesma cor nao reaplica recursos");
                 accentRead = delegate { return null; }; RefreshAccentTheme();
@@ -87,11 +86,12 @@ namespace XGBP.Design
             }
             finally
             {
-                accentRead = delegate { return original; }; RefreshAccentTheme(); accentRead = savedRead;
+                accentRead = savedRead; accentPalette = null; RefreshAccentTheme(); // de volta as cores proprias
             }
             File.WriteAllText(Path.Combine(Output, "destaque-verificacao.txt"), "OK: " + checks + " verificacoes do destaque do Windows (ADR 0055).\r\n" +
                 "512 cores RGB, ancoras sRGB, 3:1 para preenchimento/foco e 4,5:1 para texto; alfa conservador; cores claras exatas; troca em estilos e controles existentes sem perder foco; " +
-                "eventos repetidos, Dispatcher, falha inicial/transitoria, recuperacao e barra oculta. Superficies, cores semanticas e teclado cinza preservados.\r\n" +
+                "eventos repetidos, Dispatcher, falha inicial/transitoria, recuperacao e barra oculta. Cores semanticas e teclado cinza " +
+                    "preservados; paineis na ADR 0128.\r\n" +
                 "Renders reais da arvore WPF com cores substituidas. O teste nao altera o destaque do Windows nem comprova uma notificacao real do sistema.\r\n", Encoding.UTF8);
         }
     }

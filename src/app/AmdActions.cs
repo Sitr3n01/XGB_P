@@ -62,7 +62,7 @@ namespace XGBP.Design
             amdTimer.Tick += delegate { AmdTick(); }; amdTimer.Start();
             amdMicTimer.Tick += delegate { amdMicTimer.Stop(); ApplyMicVolume(); };
         }
-        bool AmdWatching { get { return panel == AmdPanel && window.IsVisible || amdCapture != null || amdToggle != null || amdRecording; } }
+        bool AmdWatching { get { return amdWarming || panel == AmdPanel && window.IsVisible || amdCapture != null || amdToggle != null || amdRecording; } }
         void AmdTick()
         {
             if (disposed || amdBusy || !AmdWatching || amdNow() < amdNextRead) { AmdClockTick(); return; }
@@ -105,7 +105,7 @@ namespace XGBP.Design
             if (captures != null) { foreach (var c in captures) c.Game = AmdGameName(c.Game); amdCaptures = captures; TrackRecording(captures); }
             ConfirmAmdCapture(); ConfirmAmdToggle();
             if (amdThumbs.Count > 64) amdThumbs.Clear();
-            if (panel == AmdPanel && window.IsVisible && AmdSignature() != amdSignature) RebuildAmd(null);
+            if (panel == AmdPanel && window.IsVisible && AmdSignature() != amdSignature) ArriveWithMotion(delegate { RebuildAmd(null); });
             AmdClockTick();
         }
         // Gravacao em andamento: o video mais novo, sem "_replay_", crescendo entre leituras. Repeticoes salvas nao contam.
@@ -235,7 +235,8 @@ namespace XGBP.Design
         {
             bool elevated = amdElevated();
             WriteLog("amd: sem confirmacao | " + p.Command + " | elevado=" + elevated);
-            FinishFeedback(p.Notice, elevated ? message : "O AMD Software roda como administrador. Para a barra comandá-lo, ligue “Sempre executar como administrador” em Configurações.",
+            FinishFeedback(p.Notice, elevated ? message :
+                "O AMD Software roda como administrador. Para a barra comandá-lo, ligue “Sempre como administrador” em Configurações.",
                 elevated ? FeedbackKind.Warning : FeedbackKind.Attention);
         }
         // O ReLive nomeia a pasta pelo jogo; quando nao o reconhece, usa "steamappid<numero>" (atalho fora da Steam: 2147483647).

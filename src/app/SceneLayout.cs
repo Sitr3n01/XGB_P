@@ -29,7 +29,7 @@ namespace XGBP.Design
             if (!verify)
             {
                 // Resolucao ou escala alterada com o processo aberto: reposiciona na hora, mesmo oculta.
-                displayChanged = delegate { Dispatch(PlaceWindow); };
+                displayChanged = delegate { Dispatch(delegate { PlaceWindow(); screenNextRead = DateTime.MinValue; }); };
                 SystemEvents.DisplaySettingsChanged += displayChanged;
             }
 #if XGB_VERIFY
@@ -43,9 +43,10 @@ namespace XGBP.Design
         // Tela inteira do monitor principal, como a Game Bar: a camada fica por cima da barra de tarefas enquanto aberta.
         void PlaceWindow()
         {
-            window.Left = 0; window.Top = 0;
+            // Teste automatico nunca aparece na tela: ele usa um desfoque de mentira, e os paineis ficariam transparentes (ADR 0129).
+            window.Left = window.Top = verify && !InspectionWindow ? -30000 : 0;
             window.Width = SystemParameters.PrimaryScreenWidth; window.Height = SystemParameters.PrimaryScreenHeight;
-            FitScene(new Size(window.Width, window.Height));
+            FitScene(new Size(window.Width, window.Height)); PlaceBackdrop();
         }
 
         static double SceneScale(double width, double height)
@@ -66,7 +67,7 @@ namespace XGBP.Design
             scene.Width = size.Width / sceneScale; scene.Height = size.Height / sceneScale;
             sceneEdge = SceneEdge(scene.Width, scene.Height);
             MotionPart("SafeArea").Margin = new Thickness(sceneEdge);
-            FitPanelBody();
+            FitPanelBody(); FitMediaSource();
         }
 
         // Altura maxima do corpo com a barra no limite da area segura. O cromo (titulo, rodape, bordas) vem da ultima medicao.
@@ -148,7 +149,13 @@ namespace XGBP.Design
             try
             {
                 SetPanel(6); window.UpdateLayout();
-                if (!PanelFitsContent() || audioAppsScroll.ScrollableHeight > 0) throw new Exception("Falha: Som com poucos apps deve ter a altura do conteudo.");
+                // Com o Remote Play no trilho (ADR 0120), o Som com poucos apps pode ser um painel curto: vale a mesma regra do Energia acima.
+                bool atRail = Math.Abs(SceneBox(MotionPart("Sidebar")).Height - railFrame.DesiredSize.Height) < .5;
+                var soundBody = (ScrollViewer)MotionPart("BodyScroll");
+                if (!PanelFitsContent() && !atRail || audioAppsScroll.ScrollableHeight > 0) throw new
+                    Exception("Falha: Som com poucos apps deve ter a altura do conteudo ou do trilho.");
+                report.AppendFormat(System.Globalization.CultureInfo.InvariantCulture, "som-poucos-apps,trilho {0:0},conteudo {1:0},visivel {2:0}\r\n",
+                    railFrame.DesiredSize.Height, soundBody.ExtentHeight, soundBody.ViewportHeight);
                 for (int i = 0; i < 20; i++) audioSnapshot.Sessions.Add(new AudioSessionState { Id = "fill" + i, AppIdentity = "fill" + i, DeviceId = "out", AppName = "Teste " + i, Level = 1 });
                 BuildAudioPanel(true); window.UpdateLayout();
                 var full = SceneBox(MotionPart("Sidebar"));

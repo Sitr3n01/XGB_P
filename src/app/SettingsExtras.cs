@@ -84,7 +84,7 @@ namespace XGBP.Design
             bool elevated = dsxElevated();
             WriteLog("dsx: janela da bandeja nao apareceu | elevado=" + elevated + " | " + (reason ?? "sem confirmacao em 1,5 s"));
             Feedback(elevated ? "O DSX não mostrou a janela. Abra-o pelo ícone da bandeja." :
-                "O DSX roda como administrador. Para abri-lo pela barra, ligue “Sempre executar como administrador” em Configurações.", FeedbackKind.Attention);
+                "O DSX roda como administrador. Para abri-lo pela barra, ligue “Sempre como administrador” em Configurações.", FeedbackKind.Attention);
         }
         static DesktopWindow FindDsx(List<DesktopWindow> windows)
         {
@@ -197,7 +197,8 @@ namespace XGBP.Design
                 Show(); calls.Clear(); activated = null; shownNow = false; elevated = false;
                 dsxReveal = delegate(DesktopWindow w) { calls.Add("restaurar:" + w.Key); };
                 FocusHome("dsx"); Activate();
-                ExtrasAssert(calls.Count == 1 && activated == null && lastSteamUri == null && window.IsVisible && FeedbackText().Contains("Sempre executar como administrador"), "bandeja sem elevacao avisa e nao chama a Steam");
+                ExtrasAssert(calls.Count == 1 && activated == null && lastSteamUri == null && window.IsVisible &&
+                    FeedbackText().Contains("Sempre como administrador"), "bandeja sem elevacao avisa e nao chama a Steam");
                 elevated = true; dsxReveal = delegate { throw new InvalidOperationException("negado"); };
                 FocusHome("dsx"); Activate();
                 ExtrasAssert(lastSteamUri == null && window.IsVisible && FeedbackText() == "O DSX não mostrou a janela. Abra-o pelo ícone da bandeja.", "restauracao recusada avisa e nao chama a Steam");

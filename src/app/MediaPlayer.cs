@@ -17,7 +17,8 @@ namespace XGBP.Design
     sealed partial class Preview
     {
         readonly DispatcherTimer mediaTimer = new DispatcherTimer();
-        readonly List<Control> mediaTransportRow = new List<Control>(), mediaProgressRow = new List<Control>(), mediaOptionsRow = new List<Control>();
+        readonly List<Control> mediaSourceRow = new List<Control>(), mediaTransportRow = new List<Control>(), mediaProgressRow = new
+            List<Control>(), mediaOptionsRow = new List<Control>();
         List<MediaSessionState> mediaSessions;
         string mediaPinned, mediaShown, mediaLayout, mediaCoverKey, mediaError;
         bool mediaBusy, mediaSync;
@@ -58,7 +59,7 @@ namespace XGBP.Design
             if (!MediaInteracting() && mediaDeferred != null)
             {
                 var deferred = mediaDeferred; mediaDeferred = null;
-                if (mediaDeferredRevision == mediaRevision) { mediaSessions = deferred; RenderMedia(); }
+                if (mediaDeferredRevision == mediaRevision) { ApplyMedia(deferred); RenderMedia(); }
             }
             if (mediaSeekTarget >= 0 && DateTime.UtcNow >= mediaSeekAt && (mediaProgress == null || !mediaProgress.IsMouseCaptureWithin)) SendSeek();
             if (!MediaPanel() || !window.IsVisible) return;
@@ -73,8 +74,9 @@ namespace XGBP.Design
             long revision = mediaRevision;
             Task.Factory.StartNew(delegate {
                 List<MediaSessionState> found = null; string error = null;
-                try { found = mediaRead(); } catch (Exception ex) { error = ex.Message; }
-                DispatchPresentation(delegate { CompleteMediaRead(found, error, revision); });
+                try { found = mediaRead(); foreach (var s in found) s.Icon = MediaIcon(s); }
+                catch (Exception ex) { error = ex.Message; }
+                mediaArrival = new MediaArrival { Found = found, Error = error, Revision = revision }; DispatchPresentation(TakeMediaArrival);
             });
         }
         void CompleteMediaRead(List<MediaSessionState> found, string error, long revision)
@@ -84,31 +86,8 @@ namespace XGBP.Design
             if (error != null && error != mediaError) WriteLog("midia: leitura falhou | " + error);
             mediaError = error;
             if (found != null && MediaInteracting()) { mediaDeferred = found; mediaDeferredRevision = revision; return; }
-            if (found != null) mediaSessions = found;
+            if (found != null) ApplyMedia(found);
             if (MediaPanel() && window.IsVisible) RenderMedia();
-        }
-
-        List<MediaSessionState> MediaChoices()
-        {
-            var list = new List<MediaSessionState>();
-            if (mediaSessions != null) foreach (var s in mediaSessions)
-                if (s.Error == null && s.Status != "closed" && (s.Title.Length > 0 || s.Playing)) list.Add(s);
-            return list;
-        }
-        MediaSessionState MediaSelected()
-        {
-            // A fonte escolhida pelo usuario prevalece; sem escolha, segue a sessao atual do Windows.
-            MediaSessionState current = null, playing = null, first = null;
-            if (mediaSessions != null) foreach (var item in mediaSessions)
-            {
-                if (item.Error != null || item.Status == "closed" || item.Title.Length == 0 && !item.Playing) continue;
-                if (item.Key == mediaPinned) return item;
-                if (first == null) first = item;
-                if (current == null && item.Current) current = item;
-                if (playing == null && item.Playing) playing = item;
-            }
-            mediaPinned = null;
-            return current ?? playing ?? first;
         }
 
         // Monta o cartao para a midia atual; o painel registra as tres linhas na sua navegacao.
@@ -128,13 +107,14 @@ namespace XGBP.Design
             mediaPrevious = mediaPlay = mediaNext = mediaShuffle = mediaRepeat = mediaSwitch = mediaMute = null;
             mediaProgress = mediaVolume = null; mediaAudio = null; mediaCoverKey = null; mediaCoverBytes = null; mediaShown = null;
             mediaLayout = MediaLayoutKey(media);
-            mediaHost.Child = media == null ? EmptyMedia() : ActiveMedia(mediaLayout == "multi");
+            mediaHost.Child = media == null ? EmptyMedia() : ActiveMedia(mediaLayout);
         }
         string MediaLayoutKey(MediaSessionState media)
         {
-            return media == null ? "empty|" + (mediaSessions == null ? mediaError ?? "loading" : "none") : MediaChoices().Count > 1 ? "multi" : "single";
+            return media == null ? "empty|" + (mediaSessions == null ? mediaError ?? "loading" : "none") : MediaChoices().Count < 2 ? "single" :
+                MediaHeaderFits ? "multi|header" : "multi";
         }
-        List<Control>[] MediaRows() { return new[] { mediaTransportRow, mediaProgressRow, mediaOptionsRow }; }
+        List<Control>[] MediaRows() { return new[] { mediaSourceRow, mediaTransportRow, mediaProgressRow, mediaOptionsRow }; }
         void BuildMediaPlayer()
         {
             body.Children.Add(CreateMediaCard());
@@ -148,8 +128,9 @@ namespace XGBP.Design
             if (MediaLayoutKey(media) != mediaLayout)
             {
                 // No Som a estrutura inteira e refeita, como numa mudanca de dispositivos ou apps.
-                if (panel == 6) { RebuildAudioView(); return; }
-                RebuildMedia(media);
+                if (panel == 6) { ArriveWithMotion(RebuildAudioView); return; }
+                if (DeferOpeningVisual(4)) return; // entra depois da entrada, numa mudanca so
+                ArriveWithMotion(delegate { RebuildMedia(media); });
             }
             if (media != null) UpdateMedia(media); else mediaShown = null;
         }
@@ -169,7 +150,7 @@ namespace XGBP.Design
         }
         bool MediaControl(Control c)
         {
-            return c != null && (mediaTransportRow.Contains(c) || mediaProgressRow.Contains(c) || mediaOptionsRow.Contains(c));
+            return c != null && (mediaSourceRow.Contains(c) || mediaTransportRow.Contains(c) || mediaProgressRow.Contains(c) || mediaOptionsRow.Contains(c));
         }
         static Control FirstEnabled(IList<Control> row)
         {
@@ -195,7 +176,7 @@ namespace XGBP.Design
             int step = key == "DIREITA" ? 1 : -1, next = row.IndexOf(focused) + step;
             while (next >= 0 && next < row.Count && !row[next].IsEnabled) next += step;
             if (next >= 0 && next < row.Count) { audioColumn = next; row[next].Focus(); }
-            else if (key == "ESQUERDA") FocusNavigation(panel);
+            else if (key == "ESQUERDA") FocusNavigation(panel); else FocusMediaSwitch(row);
             return true;
         }
 
@@ -207,9 +188,9 @@ namespace XGBP.Design
             var label = Text(text, 15, "Muted"); label.Margin = new Thickness(12, 0, 0, 0); label.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(label); return row;
         }
-        FrameworkElement ActiveMedia(bool multi)
+        FrameworkElement ActiveMedia(string layout)
         {
-            var root = new StackPanel();
+            var root = new StackPanel(); if (layout == "multi|header") root.Children.Add(MediaHeader());
             var top = new Grid();
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(MediaCoverSize) });
             top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -248,7 +229,7 @@ namespace XGBP.Design
             mediaShuffle = MediaButton("", "Aleatório", "media-shuffle", 30, delegate { MediaDo("shuffle"); });
             mediaRepeat = MediaButton("", "Repetir", "media-repeat", 30, delegate { MediaDo("repeat"); });
             mediaOptionsRow.Add(mediaShuffle); mediaOptionsRow.Add(mediaRepeat);
-            if (multi) { mediaSwitch = MediaButton("", "Trocar fonte", "media-switch", 30, SwitchMedia); mediaOptionsRow.Add(mediaSwitch); }
+            if (layout == "multi") mediaOptionsRow.Add(MediaSourceChip());
             foreach (var b in mediaOptionsRow) { b.Margin = new Thickness(0, 0, 4, 0); options.Children.Add(b); }
             mediaVolume = MediaSlider("media-volume", "Volume do app", 30);
             mediaVolume.Maximum = 100; mediaVolume.TickFrequency = 1; mediaVolume.IsSnapToTickEnabled = true; mediaVolume.Width = 120;
@@ -293,18 +274,19 @@ namespace XGBP.Design
             mediaShown = m.Key;
             MotionText(mediaTitle, m.Title.Length > 0 ? m.Title : m.AppName, MotionNormal); mediaTitle.ToolTip = mediaTitle.Text;
             string artist = m.Artist.Length > 0 ? m.Artist : m.Album;
-            MotionText(mediaSubtitle, (artist.Length > 0 ? artist + " · " : "") + m.AppName, MotionNormal); mediaSubtitle.ToolTip = mediaSubtitle.Text;
+            MotionText(mediaSubtitle, artist.Length == 0 ? m.AppName : mediaSwitch != null ? artist : artist + " · " + m.AppName, MotionNormal);
+                mediaSubtitle.ToolTip = mediaSubtitle.Text;
             string coverKey = m.CoverKey + "|" + (m.Cover == null ? 0 : m.Cover.Length);
             if (coverKey != mediaCoverKey || !ReferenceEquals(mediaCoverBytes, m.Cover))
             { mediaCoverKey = coverKey; mediaCoverBytes = m.Cover; mediaCover.Child = CoverImage(m.Cover) ?? Symbol("", 20); MotionReveal(mediaCover, MotionNormal); }
             bool refocus = false;
-            SetMediaButton(mediaPlay, m.Playing ? "" : "", m.Playing ? "Pausar" : "Reproduzir", m.CanPlayPause, "SurfaceRail", ref refocus);
+            SetMediaButton(mediaPlay, m.Playing ? "" : "", m.Playing ? "Pausar" : "Reproduzir", m.CanPlayPause, "SurfaceInk", ref refocus);
             SetMediaButton(mediaPrevious, "", "Faixa anterior", m.CanPrevious, "TextPrimary", ref refocus);
             SetMediaButton(mediaNext, "", "Próxima faixa", m.CanNext, "TextPrimary", ref refocus);
             SetMediaButton(mediaShuffle, "", "Aleatório · " + (m.Shuffle ? "ligado" : "desligado"), m.CanShuffle, m.Shuffle ? "AccentText" : "TextPrimary", ref refocus);
             SetMediaButton(mediaRepeat, m.Repeat == 1 ? "" : "", "Repetir · " + (m.Repeat == 1 ? "faixa" : m.Repeat == 2 ? "lista" : "desligado"),
                 m.CanRepeat, m.Repeat != 0 ? "AccentText" : "TextPrimary", ref refocus);
-            if (mediaSwitch != null) SetMediaButton(mediaSwitch, "", "Trocar fonte · " + MediaChoices().Count + " tocando", true, "TextPrimary", ref refocus);
+            UpdateMediaSource(m);
             SetMediaEnabled(mediaProgress, m.CanSeek, ref refocus);
             mediaSync = true;
             try { mediaProgress.Maximum = Math.Max(1, m.Duration.TotalSeconds); }
@@ -373,6 +355,7 @@ namespace XGBP.Design
         void MediaDo(string kind)
         {
             var m = MediaSelected(); if (m == null) return;
+            mediaHeld = m.Key; // pausar aqui nao troca o cartao para a outra que segue tocando
             var command = new MediaCommand { Kind = kind, SessionKey = m.Key };
             var now = DateTimeOffset.Now;
             // Atualizacao otimista; a leitura seguinte confirma o estado informado pelo app.
@@ -385,7 +368,7 @@ namespace XGBP.Design
         void QueueSeek(double seconds)
         {
             var media = MediaSelected(); if (media == null || !media.CanSeek) return;
-            mediaRevision++; mediaSeekSession = media.Key; mediaSeekTrack = media.CoverKey;
+            mediaRevision++; mediaHeld = mediaSeekSession = media.Key; mediaSeekTrack = media.CoverKey;
             mediaSeekTarget = Math.Max(0, seconds); mediaSeekAt = DateTime.UtcNow.AddMilliseconds(350);
             if (mediaElapsed != null) SetMediaClockText(TimeSpan.FromSeconds(mediaSeekTarget));
             RefreshPresentationTimers();
@@ -415,16 +398,6 @@ namespace XGBP.Design
                 }
             });
         }
-        void SwitchMedia()
-        {
-            var choices = MediaChoices(); var current = MediaSelected();
-            if (choices.Count < 2 || current == null) return;
-            CancelMediaSeek(); mediaRevision++; mediaDeferred = null;
-            mediaPinned = choices[(choices.FindIndex(s => s.Key == current.Key) + 1) % choices.Count].Key;
-            WriteLog("midia: fonte | " + mediaPinned);
-            RenderMedia();
-        }
-
         void SyncMediaVolume(ref bool refocus)
         {
             if (mediaVolume == null || mediaAudio == null) return;

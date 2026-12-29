@@ -5,6 +5,7 @@
 | Documento | Para quê |
 |---|---|
 | [Instalação e uso](guias/instalacao-e-uso.md) | Instalar, liberar no HidHide, usar, atualizar e desinstalar |
+| [Remote Play](guias/remote-play.md) | Instalar o Sunshine, parear, usar pelo celular e desfazer |
 | [Requisitos](requisitos.md) | Escopo, controles, recursos, dependências e critério de aprovação |
 | [Arquitetura](arquitetura.md) | Componentes, ativação, foco e Steam Input, jogos, dados e build |
 | [Roadmap](roadmap.md) | Situação, pendências antes da aprovação e melhorias planejadas |

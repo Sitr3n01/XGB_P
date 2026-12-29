@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using XGBP.Desktop;
@@ -306,6 +307,16 @@ namespace XGBP.Design
                 check(writes == 1 && kbPrefs.Position == "bottom" && KeyboardSettings.Read(prefsPath).Position == "bottom" && FocusedTag() == "keyboard-position", "posicao salva e foco mantido");
                 actions.Find(c => (string)c.Tag == "keyboard-auto").Focus(); Activate();
                 check(writes == 2 && !kbPrefs.AutoOpen && KeyboardSettings.Read(prefsPath).AutoOpen == false, "abrir sozinho desligado e salvo");
+                actions.Find(c => (string)c.Tag == "keyboard-windows").Focus(); Activate();
+                check(writes == 3 && !kbPrefs.CloseWindowsInGames && !KeyboardSettings.Read(prefsPath).CloseWindowsInGames && FocusedTag() ==
+                    "keyboard-windows",
+                    "fechar o teclado do Windows desligado e salvo");
+                window.UpdateLayout(); SaveRender("configuracoes-teclado-windows-desligado");
+                var named = (TextBlock)((Grid)((Button)actions.Find(c => (string)c.Tag == "keyboard-windows")).Content).Children[0];
+                var free = new TextBlock { Text = named.Text, FontSize = named.FontSize, FontFamily = named.FontFamily, FontWeight = named.FontWeight };
+                free.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                check(named.Text == "Fechar teclado do Windows no jogo" && named.ActualWidth + .5 >= free.DesiredSize.Width,
+                    "nome da opcao cabe com Desativado");
                 Hide();
                 report.AppendLine("OK: " + checks + " verificacoes do teclado virtual (ADR 0052).");
                 report.AppendLine("Camadas ABNT2/simbolos/Completo: quatro linhas de 13 unidades, cabecalho e faixa de atalhos com intervalos; navegacao pelas posicoes reais; plano do SendInput (Unicode, atalhos, prefixo estendido, surrogates).");

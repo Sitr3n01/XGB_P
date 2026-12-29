@@ -124,6 +124,20 @@ Cada decisão importante fica num arquivo `NNNN-titulo.md`. Uma decisão aceita 
 | [0116](0116-mouse-nos-sliders.md) | Mouse nos sliders | Aceita; candidata pública 3.1.0 |
 | [0117](0117-jogos-do-xbox-no-catalogo.md) | Jogos do Xbox e do Game Pass no catálogo | Aceita; candidata pública 3.1.0 |
 | [0118](0118-versao-3.1.0.md) | Versão 3.1.0 | Aceita; candidata pública 3.1.0 |
+| [0119](0119-barra-no-desktop-pelo-ps.md) | Barra no desktop também pelo PS | Aceita; no código público, sem release |
+| [0120](0120-remote-play-com-sunshine-e-moonlight.md) | Remote Play com Sunshine (host) e Moonlight (cliente) | Aceita; no código público, sem release |
+| [0121](0121-sessao-do-sunshine-pelas-portas-udp.md) | Sessão do Sunshine pelas portas UDP e teste registrado pela pessoa | Aceita; no código público, sem release |
+| [0122](0122-tela-por-aparelho-pelo-sunshine.md) | Tela do PC por aparelho, com as opções do próprio Sunshine | Aceita como orientação de configuração |
+| [0123](0123-barra-pelo-controle-do-aparelho.md) | Barra pelo controle do aparelho remoto, só com a sessão provada | Aceita; no código público, sem release |
+| [0124](0124-canal-da-steam-provado-por-uso.md) | Canal rápido da Steam reconhecido pela assinatura e provado por uso | Aceita; no código público, sem release |
+| [0125](0125-fechar-o-teclado-do-windows-nos-jogos.md) | Fechar o teclado do Windows quando ele abre num jogo | Aceita; no código público, sem release |
+| [0126](0126-jogo-que-se-minimiza-ao-abrir-a-barra.md) | Jogo que se minimiza ao abrir a barra no desktop | Aceita; no código público, sem release |
+| [0127](0127-tela-nas-configuracoes.md) | Resolução, taxa de atualização e várias telas nas Configurações | Aceita; no código público, sem release |
+| [0128](0128-cor-do-windows-nos-paineis.md) | Seguir a cor do Windows no contorno | Substituída em parte pela 0129 |
+| [0129](0129-fundo-dos-paineis-com-desfoque-do-windows.md) | Fundo dos painéis com o desfoque do Windows | Aceita; no código público, sem release |
+| [0130](0130-fonte-da-midia-com-seta.md) | Fonte da mídia: a que toca aparece, e uma seta troca | Aceita; no código público, sem release |
+| [0131](0131-espacos-das-configuracoes.md) | Um molde só para as linhas dos painéis | Aceita; no código público, sem release |
+| [0132](0132-primeira-visita-sem-salto.md) | Primeira visita sem salto na animação | Aceita; no código público, sem release |
 
 ## Modelo
 

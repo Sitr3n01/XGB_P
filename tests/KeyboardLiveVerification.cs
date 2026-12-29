@@ -35,6 +35,7 @@ namespace XGBP.Design
                 ProcessIntegrity.Name(front) +
                 ".\r\nPreferencias: abrir sozinho=" + prefs.AutoOpen + "; posicao=" + prefs.Position + "; sons=" + prefs.KeySounds +
                 ".\r\nPlano de Ctrl+C: " + TextInput.Describe(TextInput.Plan(KeyStroke.Key(0x43, KeyModifiers.Ctrl))) +
+                ".\r\n" + SystemKeyboardReport() +
                 ".\r\nDiagnostico somente leitura: sem ganchos, sem SendInput, sem abrir o teclado.\r\n";
             File.WriteAllText(Path.Combine(Output, "teclado-real.txt"), report, Encoding.UTF8);
         }

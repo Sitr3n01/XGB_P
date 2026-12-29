@@ -30,7 +30,7 @@ namespace XGBP.Design
         readonly Window window;
         readonly StackPanel body;
         readonly List<Button> rail = new List<Button>();
-        static readonly int[] RailOrder = { 0, 1, 6, AmdPanel, 3, AmdTuningPanel, 5, 4 };
+        static readonly int[] RailOrder = { 0, 1, 6, AmdPanel, 3, AmdTuningPanel, RemotePlayPanel, 5, 4 };
         readonly List<Control> actions = new List<Control>();
         readonly DispatcherTimer clock = new DispatcherTimer();
         static readonly bool DiagnosticMode = Array.Exists(Environment.GetCommandLineArgs(), a => a.StartsWith("--verify", StringComparison.Ordinal) || a == "--inspect-motion");
@@ -57,7 +57,8 @@ namespace XGBP.Design
                 window = (Window)XamlReader.Parse(reader.ReadToEnd().Replace("assembly=XGB_P", "assembly=" + Assembly.GetExecutingAssembly().GetName().Name));
             body = (StackPanel)window.FindName("PanelBody");
             // O indice 2 era o Jogo atual, que saiu do trilho; fica um botao solto para manter os IDs dos paineis.
-            foreach (string name in new[] { "Home", "Library", null, "Performance", "Power", "Settings", "Sound", null, "Amd", "AmdTuning" })
+            foreach (string name in new[] { "Home", "Library", null, "Performance", "Power", "Settings", "Sound", null, "Amd", "AmdTuning", null,
+                "RemotePlay" })
             {
                 var button = name == null ? new Button() : (Button)window.FindName(name);
                 int index = rail.Count;
@@ -71,7 +72,7 @@ namespace XGBP.Design
                 };
                 button.Click += delegate { InvokeSoundAction(button, delegate { SelectRail(index); }); };
             }
-            rail[AmdPanel].Content = RecordingIcon("video", 26);
+            rail[AmdPanel].Content = RecordingIcon("video", 26); rail[RemotePlayPanel].Content = RemotePlayIcon(26);
             // Clique fora de uma lista flutuante a fecha, sem acionar o controle que estava por baixo.
             window.PreviewMouseDown += delegate(object sender, MouseButtonEventArgs e) { if (!ActivationAllowed()) e.Handled = true; };
             window.PreviewMouseWheel += delegate(object sender, MouseWheelEventArgs e) { if (!ActivationAllowed()) e.Handled = true; };
@@ -121,7 +122,7 @@ namespace XGBP.Design
         {
             Directory.CreateDirectory(Output);
             StartAppearancePreferences();
-            StartAccentTheme();
+            StartPanelMaterial(); StartAccentTheme();
             StartMotion();
             StartSlidingTitle();
             StartDescriptions();
@@ -131,7 +132,7 @@ namespace XGBP.Design
             if (verify) ConfigureSteamVerification();
             StartScene();
             handle = new WindowInteropHelper(window).EnsureHandle();
-            MarkOverlayWindow();
+            MarkOverlayWindow(); ConnectPanelMaterial();
             StartLaunchSettings(); // Preferencias precisam estar carregadas antes de decidir a ponte Win+G.
             StartTaskbar(); StartAppVolume(); StartSteamStatus(); // antes da primeira leitura do modo e da abertura (ADRs 0091-0093)
             StartActivation();
@@ -141,10 +142,10 @@ namespace XGBP.Design
                 AppDomain.CurrentDomain.UnhandledException += OnFatalError;
                 tray = new Forms.NotifyIcon();
                 tray.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
-                tray.Text = "XGB_P · PS no Xbox / Win+G conforme preferência";
+                tray.Text = "XGB_P · PS ou Win+G; desktop conforme preferência";
                 var menu = new Forms.ContextMenuStrip();
-                menu.Items.Add("Mostrar / ocultar (modo Xbox)", null, delegate { RequestActivation("bandeja"); });
-                desktopWinGTray = (Forms.ToolStripMenuItem)menu.Items.Add("Permitir Win+G no desktop", null, delegate { ToggleDesktopWinG(); });
+                menu.Items.Add("Mostrar / ocultar", null, delegate { RequestActivation("bandeja"); });
+                desktopWinGTray = (Forms.ToolStripMenuItem)menu.Items.Add("Usar a barra no desktop", null, delegate { ToggleDesktopWinG(); });
                 desktopWinGTray.Checked = launchPreferences.DesktopWinG;
                 menu.Items.Add("Teclado virtual", null, delegate { OpenKeyboardFromTray(); });
                 menu.Items.Add("Encerrar XGB_P", null, delegate { app.Shutdown(); });
@@ -172,9 +173,12 @@ namespace XGBP.Design
             repeat.Interval = TimeSpan.FromMilliseconds(40);
             repeat.Tick += delegate { TickController(); };
             repeat.Start();
-            StartStatus(); StartAudio(); StartOpenApps(); StartMedia(); StartPerf(); StartGames(); StartConnections(); StartStores(); StartPrograms(); StartSounds(); StartKeyboard(); StartSystemPower(); StartAmd(); StartAmdTuning(); StartWake(); StartTv(); SetPanel(0); UpdateStatus();
+            StartStatus(); StartAudio(); StartOpenApps(); StartMedia(); StartPerf(); StartGames(); StartConnections(); StartScreens();
+                StartStores(); StartPrograms(); StartSounds(); StartKeyboard(); StartSystemPower(); StartAmd(); StartAmdTuning(); StartWake();
+                StartTv(); StartRemotePlay(); SetPanel(0); UpdateStatus();
             StartPresentationScheduling();
-            WriteLog(verify ? "verificacao iniciada" : "iniciado; PS so no FSE; Win+G desktop=" + launchPreferences.DesktopWinG + "; na bandeja; " + (startHidden ? "inicializacao do Windows" : "abertura manual") + "; administrador=" + LaunchSettings.Elevated +
+            WriteLog(verify ? "verificacao iniciada" : "iniciado; PS e Win+G no FSE; barra no desktop=" + launchPreferences.DesktopWinG +
+                "; na bandeja; " + (startHidden ? "inicializacao do Windows" : "abertura manual") + "; administrador=" + LaunchSettings.Elevated +
                 "; uiAccess=" + LaunchSettings.UiAccess + "; logs=" + Output);
         }
 
@@ -185,10 +189,10 @@ namespace XGBP.Design
 
         void Show()
         {
-            openingRequested = System.Diagnostics.Stopwatch.GetTimestamp();
+            openingRequested = System.Diagnostics.Stopwatch.GetTimestamp(); openingSteps.Clear();
             if (!ActivationAllowed()) return;
             RefreshAccentTheme();
-            if (activationMode == false && !window.IsVisible && !desktopShowByWinG) return;
+            if (activationMode == false && !window.IsVisible && !desktopShowAuthorized) return;
             CancelCapturePhoto();
             CancelAppSwitch("Troca de janela cancelada pela reabertura da barra.");
             ReopenDeferredWindow();
@@ -197,18 +201,21 @@ namespace XGBP.Design
             if (fresh) SuspendKeyboard();
             // O app em primeiro plano antes de abrir (normalmente o jogo) tem prioridade no FPS.
             if (fresh) { CapturePreviousWindow(); ReduceAppVolumeOnOpen(); UpdateStatusPlacement(); } // ADRs 0092 e 0093
-            if (fresh && !verify) PlaceWindow();
-            if (fresh) { CheckSounds(); Sound("abrir"); foregroundSinceOpen = elevationHintShown = steamInputDoneThisOpening = false; foregroundRetryAt = DateTime.MinValue; steamGuideOpening = steamGuidePending; }
-            ClearHeld(); window.Show(); window.Activate();
-            TakeBarForeground(fresh ? "abertura" : "reabertura");
+            if (fresh && !verify) PlaceWindow(); if (fresh) RequestOpeningMedia();
+            MarkOpening("preparo");
+            if (fresh) { CheckSounds(); Sound("abrir"); MarkOpening("som"); foregroundSinceOpen = elevationHintShown = steamInputDoneThisOpening
+                = false; foregroundRetryAt = DateTime.MinValue; steamGuideOpening = steamGuidePending; }
+            ClearHeld(); if (fresh) PrepareBackdropOpening(); window.Show(); MarkOpening("janela"); window.Activate();
+            TakeBarForeground(fresh ? "abertura" : "reabertura"); if (fresh) StartGameGuard(); MarkOpening("foco"); // ADR 0126
             MaybeHoldSteamInput();
             EnableExitGamingModeButtons();
             if (panel == 0 && actions.Count > 0) actions[0].Focus();
             else FocusNavigation(RailIndex(panel));
-            window.UpdateLayout(); MotionOpen(fresh);
+            ShowScreenTrial(); // teste de tela pendente: a pergunta vem primeiro (ADR 0127)
+            if (fresh) TakeOpeningMedia(); window.UpdateLayout(); MarkOpening("layout"); MotionOpen(fresh);
             RenderFeedback();
             RefreshOpenApps(true); mediaNextRead = DateTime.MinValue; perfNextRead = DateTime.MinValue; networkNextRead = DateTime.MinValue; amdNextRead = DateTime.MinValue;
-            if (panel == AmdTuningPanel && !verify) ReadAmdTuning();
+            if (panel == AmdTuningPanel && !verify) ReadAmdTuning(); else if (panel == RemotePlayPanel) ReopenRemotePlay();
             GamesTick(); // a abertura atualiza sessoes; o catalogo mantem seu TTL e o backoff de erro
             connectionsNextRead = DateTime.MinValue; ConnectionsTick();
             UpdateStatus();
@@ -216,12 +223,12 @@ namespace XGBP.Design
         }
         void Hide(bool restorePrevious = false)
         {
-            mediaEditing = null;
+            mediaEditing = null; mediaHeld = null;
             if (window.IsVisible) RestoreAppVolumeOnClose("barra fechada"); // antes de adiar pela Steam: o som volta ja
             CancelAppSwitch("Troca de janela cancelada pelo fechamento da barra.");
             if (DeferHideForSteamInput(restorePrevious)) return;
             if (window.IsVisible) ReleasePreviousWindow(restorePrevious);
-            StopDescription(); ClearHeld(); motionClosing = false; motionCloseVersion++; StopMotion(); window.Hide();
+            StopDescription(); ClearHeld(); motionClosing = false; motionCloseVersion++; StopMotion(); window.Hide(); padOwner = null;
             RestoreDeferredWindow(); EndSteamGate();
             RefreshPresentationTimers();
         }
@@ -263,38 +270,6 @@ namespace XGBP.Design
             button.GotKeyboardFocus += delegate { button.BringIntoView(); };
             button.Click += delegate { InvokeSoundAction(button, action); }; actions.Add(button); body.Children.Add(button); return button;
         }
-        // Botao compacto de uma linha, usado nos seletores e listas do Som e do Desempenho.
-        Button PanelButton(Panel parent, string label, string tag, Action callback)
-        {
-            var button = new Button { Tag = tag, Style = (Style)window.FindResource("Action"), FontSize = 16,
-                Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 0, 0, 5), MinHeight = 40 };
-            var text = Text(label, 16, "TextPrimary"); text.TextWrapping = TextWrapping.NoWrap; text.TextTrimming = TextTrimming.CharacterEllipsis;
-            button.Content = text; button.ToolTip = label;
-            WireMotion(button);
-            System.Windows.Automation.AutomationProperties.SetName(button, label);
-            button.Click += delegate { InvokeSoundAction(button, callback); };
-            button.GotKeyboardFocus += delegate { button.BringIntoView(); };
-            parent.Children.Add(button); actions.Add(button);
-            return button;
-        }
-
-        // Lista flutuante, como um menu: ancorada sob o seletor e por cima dos controles seguintes, sem empurrar o layout.
-        Border flyout;
-        Button flyoutSelector;
-        void Flyout(Panel parent, Panel choices, Button selector)
-        {
-            var list = new ScrollViewer { Content = choices, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false, Padding = new Thickness(0, 0, 8, 0) };
-            var frame = new Border { Background = Brush("SurfaceFlyout"), BorderBrush = Brush("Divider"), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10), Padding = new Thickness(6), Child = list,
-                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = .55, Color = Colors.Black } };
-            frame.SetBinding(FrameworkElement.WidthProperty, new System.Windows.Data.Binding("ActualWidth") { Source = parent });
-            var anchor = new Canvas { Height = 0 };
-            anchor.Children.Add(frame); Panel.SetZIndex(anchor, 10); parent.Children.Add(anchor);
-            flyout = frame; flyoutSelector = selector;
-            MotionReveal(frame, MotionNormal, 0, 8);
-        }
-        static void FlyoutChoice(Button b) { b.FontSize = 14; ((TextBlock)b.Content).FontSize = 14; b.Background = Brushes.Transparent; }
         void SetPanel(int index)
         {
             mediaEditing = null;
@@ -312,7 +287,8 @@ namespace XGBP.Design
             ((TextBlock)window.FindName("Feedback")).TextTrimming = TextTrimming.None;
             ((ScrollViewer)window.FindName("BodyScroll")).VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
             ((ScrollViewer)window.FindName("BodyScroll")).ScrollToTop();
-            string[] titles = { "Início", "", "", "Desempenho", "Controle e energia", "Configurações", "Som", "Lojas", "Gravação", "AMD", "Programas" };
+            string[] titles = { "Início", "", "", "Desempenho", "Controle e energia", "Configurações", "Som", "Lojas", "Gravação", "AMD",
+                "Programas", "Remote Play" };
             ((TextBlock)window.FindName("PanelTitle")).Text = titles[index];
             for (int i = 0; i < rail.Count; i++) rail[i].Background = i == RailIndex(index) ? Brush("SurfaceSelected") : Brushes.Transparent;
             ClearFeedback(true);
@@ -324,6 +300,7 @@ namespace XGBP.Design
             else if (index == StoresPanel) BuildStores();
             else if (index == ProgramsPanel) { if (before != index) ResetProgramSearch(); BuildPrograms(); }
             else if (index == AmdTuningPanel) { EnterAmdTuning(); if (!verify) QueueUi(delegate { ReadAmdTuning(); }, DispatcherPriority.Background); }
+            else if (index == RemotePlayPanel) EnterRemotePlay();
             else if (index == AmdPanel)
             {
                 BuildAmdPanel();
@@ -349,7 +326,8 @@ namespace XGBP.Design
         {
             if (BackMedia()) return;
             RestartDescriptionForInput();
-            if (TvBack() || SystemPowerBack() || GamesBack() || AppCloseBack() || ConnectionsBack() || AudioBack() || PerfBack() || ProgramsBack() || AmdTuningBack()) { Sound("voltar"); return; }
+            if (TvBack() || SystemPowerBack() || GamesBack() || AppCloseBack() || ConnectionsBack() || AudioBack() || PerfBack() ||
+                ProgramsBack() || AmdTuningBack() || RemoteBack()) { Sound("voltar"); return; }
             if (returnToHome)
             {
                 returnToHome = false; motionPanelAxis = "home"; motionPanelDirection = -1; SetPanel(0);
@@ -393,7 +371,7 @@ namespace XGBP.Design
                 return;
             }
             if (panel == 0 && NavigateHome(focused, key)) return;
-            if (panel == AmdPanel && NavigateAmd(focused, key)) return; if (NavigateAmdTuning(focused, key)) return;
+            if (panel == AmdPanel && NavigateAmd(focused, key)) return; if (NavigateAmdTuning(focused, key) || NavigateRemotePlay(focused, key)) return;
             if (NavigatePrograms(focused, key)) return;
             if (NavigateAudio(focused, key)) return;
             var slider = focused as Slider;
@@ -447,11 +425,12 @@ namespace XGBP.Design
             if (disposed) return;
             CancelCapturePhoto();
             disposed = true;
-            CancelGameNavigation("XGB_P encerrando."); RestoreAppVolumeNow();
+            CancelGameNavigation("XGB_P encerrando.");
+            RestoreAppVolumeNow(); try { StopScreens(); } catch (Exception ex) { WriteLog("tela ao encerrar: " + ex.Message); }
             CancelSteamNavigation();
             FlushAppearancePreferences();
             FlushActionHistory(true);
-            StopAccentTheme();
+            StopPanelMaterial(); StopAccentTheme();
             StopDescription();
             feedbackTimer.Stop();
             if (mediaCommands != null) mediaCommands.Dispose();
@@ -464,6 +443,7 @@ namespace XGBP.Design
                 connectionsTimer.Stop(); windowTraceTimer.Stop(); amdTimer.Stop(); amdMicTimer.Stop(); amdTuningTimer.Stop();
             try { XGBP.Amd.AdlxGraphics.Shutdown(); } catch (Exception ex) { WriteLog("adlx ao encerrar: " + ex.Message); }
             StopActivation(); StopMicrophoneWatch(); try { StopTvIntegration(); } catch (Exception ex) { WriteLog("tv ao encerrar: " + ex.GetType().Name); }
+            try { StopRemotePlay(); } catch (Exception ex) { WriteLog("remote play ao encerrar: " + ex.GetType().Name); }
             try { if (tray != null) { tray.Visible = false; tray.Dispose(); } } catch (Exception ex) { WriteLog("bandeja: " + ex.Message); }
             try { if (controller != null) controller.Stop(); } catch (Exception ex) { WriteLog("controle: " + ex.Message); }
             StopXInputGuide();

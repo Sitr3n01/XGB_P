@@ -31,6 +31,13 @@ namespace XGBP.Design
             bool livePrograms = Array.IndexOf(args, "--verify-programs-live") >= 0;
             bool liveWake = Array.IndexOf(args, "--verify-wake-live") >= 0;
             bool liveTv = Array.IndexOf(args, "--verify-tv-live") >= 0;
+            bool liveRemote = Array.IndexOf(args, "--verify-remoteplay-live") >= 0;
+            bool remoteCheck = Array.IndexOf(args, "--verify-remoteplay") >= 0;
+            bool screenCheck = Array.IndexOf(args, "--verify-screens") >= 0; // so a pagina Tela, com Windows substituido (ADR 0127)
+            bool accentCheck = Array.IndexOf(args, "--verify-accent") >= 0; // contorno e fundo dos paineis, substituidos (ADR 0129)
+            bool mediaCheck = Array.IndexOf(args, "--verify-media") >= 0; // player com midia substituida (ADR 0130)
+            bool settingsCheck = Array.IndexOf(args, "--verify-settings") >= 0; // Configuracoes: linhas, espacos e textos
+            bool visitCheck = Array.IndexOf(args, "--verify-first-visit") >= 0; // primeira visita e ritmo das animacoes (ADR 0132)
             bool coreTv = Array.IndexOf(args, "--verify-tv-core") >= 0;
             bool integrationTv = Array.IndexOf(args, "--verify-tv-integration") >= 0;
             bool releaseCheck = Array.IndexOf(args, "--verify-release") >= 0;
@@ -41,7 +48,11 @@ namespace XGBP.Design
             bool checkMotion = Array.IndexOf(args, "--verify-motion") >= 0;
             bool titleCheck = Array.IndexOf(args, "--verify-sliding-title") >= 0;
             bool inspectMotion = Array.IndexOf(args, "--inspect-motion") >= 0;
-            bool verify = titleCheck || coreTv || integrationTv || livePrograms || liveWake || liveTv || performanceCheck || observerCheck || releaseCheck || inspectMotion || checkMotion || Array.IndexOf(args, "--verify") >= 0 || liveAudio || liveApps || liveMedia || livePerf || liveStatus || liveGames || liveControl || liveClose || liveConnections || liveStores || liveSounds || liveLaunch || liveActivation || liveSteamInput || liveKeyboard || liveAccent;
+            bool verify = titleCheck || performanceCheck || observerCheck || releaseCheck || inspectMotion || checkMotion || Array.IndexOf(args,
+                "--verify") >= 0 || liveAudio || liveApps || liveMedia || livePerf || liveStatus || liveGames || liveControl || liveClose ||
+                liveConnections || liveStores || liveSounds || liveLaunch || liveActivation || liveSteamInput || liveKeyboard || liveAccent ||
+                livePrograms || liveWake || liveTv;
+            verify = verify || coreTv || integrationTv || liveRemote || remoteCheck || screenCheck || accentCheck || mediaCheck || settingsCheck || visitCheck;
             if (!verify && Array.Exists(args, a => a.StartsWith("--verify", StringComparison.Ordinal))) return 2;
 #else
             // Build de produto: os modos de verificacao existem somente em XGB_P.Tests.exe.
@@ -93,9 +104,16 @@ namespace XGBP.Design
                         else if (livePrograms) preview.VerifyProgramsLive();
                         else if (liveWake) preview.VerifyWakeLive();
                         else if (liveTv) preview.VerifyTvLive();
+                        else if (liveRemote) preview.VerifyRemotePlayLive();
+                        else if (remoteCheck) preview.VerifyRemotePlay();
+                        else if (screenCheck) { preview.VerifyScreens(); preview.VerifyFlyouts(); }
+                        else if (accentCheck) { preview.VerifyAccentTheme(); preview.VerifyPanelMaterial(); }
+                        else if (mediaCheck) preview.VerifyMediaPlayer();
+                        else if (settingsCheck) preview.VerifySettings();
+                        else if (visitCheck) preview.VerifyFirstVisit();
                         else if (coreTv) preview.VerifyTvCore();
                         else if (integrationTv) preview.VerifyTvIntegration();
-                        else if (checkMotion) { preview.Verify(); preview.VerifyMotion(); preview.VerifySlidingTitle(); }
+                        else if (checkMotion) { preview.Verify(); preview.VerifyMotion(); preview.VerifyFirstVisit(); preview.VerifySlidingTitle(); }
                         else if (liveAudio) preview.VerifyAudioLive(); else if (liveApps) preview.VerifyOpenAppsLive(); else if (liveMedia) preview.VerifyMediaLive();
                         else if (livePerf) preview.VerifyPerfLive(); else if (liveStatus) preview.VerifyStatusLive(); else if (liveGames) preview.VerifyGamesLive(); else if (liveControl) preview.VerifyGameControlLive(); else if (liveClose) preview.VerifyAppCloseLive(); else if (liveConnections) preview.VerifyConnectionsLive(); else if (liveStores) preview.VerifyStoresLive(); else if (liveSounds) preview.VerifySoundsLive(); else if (liveLaunch) preview.VerifyLaunchLive(); else if (liveActivation) preview.VerifyActivationLive(); else if (liveSteamInput) preview.VerifySteamInputLive(); else if (liveKeyboard) preview.VerifyKeyboardLive(); else preview.Verify();
                         verificationSucceeded = true;

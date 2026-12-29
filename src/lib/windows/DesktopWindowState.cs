@@ -163,7 +163,10 @@ namespace XGBP.Desktop
             {
                 try { BringWindowToTop(own); SetForegroundWindow(own); }
                 finally { AttachThreadInput(current, target, false); }
-                return GetForegroundWindow() == own ? "concedido com fila anexada" : "negado mesmo com fila anexada";
+                IntPtr after = GetForegroundWindow();
+                // Um jogo pode se minimizar ao perder o foco: o Windows entrega a frente ao programa seguinte (ADR 0126).
+                return after == own ? "concedido com fila anexada" : after == before ? "negado mesmo com fila anexada" :
+                    "perdido em seguida; a frente mudou de janela";
             }
             string refused = "fila nao anexada (erro " + Marshal.GetLastWin32Error() + ")";
             if (!keyUnlock) return "negado; " + refused;

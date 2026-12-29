@@ -14,7 +14,7 @@ namespace XGBP.Design
     {
         const string SlidingTitleMarker = "TITULO-DESLIZANTE.txt";
         readonly bool railMarker = File.Exists(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, SlidingTitleMarker));
-        static readonly int[] SlidingTitleOrder = { 0, 6, AmdPanel, 3, AmdTuningPanel, 5, 4 };
+        static readonly int[] SlidingTitleOrder = { 0, 6, AmdPanel, 3, AmdTuningPanel, RemotePlayPanel, 5, 4 };
         bool railHidden;
 #if XGB_VERIFY
         bool slidingTitleTesting;
