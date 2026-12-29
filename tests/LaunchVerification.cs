@@ -28,7 +28,8 @@ namespace XGBP.Design
                 launchWrite = delegate(LaunchPreferenceState value) { GameFiles.Write(path, value); };
                 settingsLaunch = delegate(string uri) { opened = uri; };
                 SetPanel(5); Show(); window.UpdateLayout();
-                LaunchAssert(ActionLabel("launch-startup") == "Iniciar com o Windows · Desativado" && ActionLabel("launch-admin") == "Sempre executar como administrador · Desativado", "duas opcoes inicialmente desligadas");
+                LaunchAssert(ActionLabel("launch-startup") == "Iniciar com o Windows · Desativado" && ActionLabel("launch-admin") ==
+                    "Sempre como administrador · Desativado", "duas opcoes inicialmente desligadas");
                 FocusHome("launch-startup"); Activate();
                 LaunchAssert(mutations == 1 && startupState.Registered && ActionLabel("launch-startup").EndsWith("Ativado"), "registrar so por clique");
                 Activate(); LaunchAssert(mutations == 2 && !startupState.Registered, "desligar remove registro proprio");

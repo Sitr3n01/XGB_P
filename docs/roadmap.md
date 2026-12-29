@@ -2,11 +2,11 @@
 
 ## Situação
 
-Os fontes da candidata 3.1.0 incorporam as mudanças até 25/11 (jogos do Xbox, foco do teclado ao voltar ao jogo e mouse nos sliders), preservando a estrutura pública. O porte da 3.0.0 incorporou as mudanças até 08/11. O porte está no `main` do GitHub desde 13/11 (PR #2), sem release publicada. [Comparação, limites e validação](atualizacao-publica-2026-11-08.md). Aprovação final depende da matriz física.
+Os fontes da candidata 3.1.0 incorporam as mudanças até 25/11 (jogos do Xbox, foco do teclado ao voltar ao jogo e mouse nos sliders), preservando a estrutura pública. O código de dezembro (ADRs [0119](decisoes/0119-barra-no-desktop-pelo-ps.md) a [0132](decisoes/0132-primeira-visita-sem-salto.md)) entrou depois, sem mudar o número da versão. O porte da 3.0.0 incorporou as mudanças até 08/11. O porte está no `main` do GitHub desde 13/11 (PR #2), sem release publicada. [Comparação, limites e validação](atualizacao-publica-2026-11-08.md). Aprovação final depende da matriz física.
 
 | Etapa | Estado |
 |---|---|
-| Recursos da barra (Início, Programas, Biblioteca, Som, Gravação, Desempenho, AMD, Configurações, Controle e energia, teclado) e integrações opcionais (G HUB, TV Samsung, despertar pelo PS) | Implementados |
+| Recursos da barra (Início, Programas, Biblioteca, Som, Gravação, Desempenho, AMD, Configurações, Controle e energia, teclado) e integrações opcionais (G HUB, TV Samsung, despertar pelo PS, Remote Play) | Implementados |
 | Gate automático (CI, substitutos, recibos, catracas) | Resultado do porte no relatório da atualização |
 | CI pública (build, verificações estáticas, suítes com dados de teste, Gitleaks, CodeQL) | Aprovada no `main` desde 13/11 (build, verificações estáticas e suítes, Gitleaks e CodeQL). As falhas de 04/11 e 09/11 vinham da tela e das animações do runner e foram corrigidas na build de testes ([relatório do porte](atualizacao-publica-2026-11-08.md#ci-no-github-tela-do-runner)) |
 | Matriz física no modo Xbox | Pendente |
@@ -19,7 +19,11 @@ Os fontes da candidata 3.1.0 incorporam as mudanças até 25/11 (jogos do Xbox, 
    - trocar de jogo e fechar o ativo e o de fundo, conferindo a ordem dos eventos da sessão Steam;
    - teclado virtual entrando no modo Xbox com um campo já em foco no desktop (não deve abrir) e num campo novo já no modo Xbox (deve abrir);
    - Gravação com uma captura real, foto aberta no Fotos, ajustes AMD num jogo sem perfil próprio, slider do mixer, DSX pela bandeja e emulação Xbox;
-   - áudio, bateria do controle, TV e DPI.
+   - áudio, bateria do controle, TV e DPI;
+   - fundo com desfoque sobre um jogo e no modo Xbox;
+   - teclado do Windows aberto por um jogo, e jogo que se minimiza ao abrir a barra no desktop;
+   - volta automática da tela, **Manter** e a segunda tela;
+   - Remote Play dentro de um jogo, com os dois controles ligados, com queda de conexão e numa TV.
 2. **Energia real:** suspender e retomar, reiniciar e desligar, quando for possível interromper o PC. O gate nunca dispara esses efeitos.
 3. **Sessão longa** na build final, com jogo em uso real e controle físico.
 

@@ -109,7 +109,7 @@ namespace XGBP.Design
             openAppsScroll = new ScrollViewer { Content = openAppsButtons, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false, CanContentScroll = false };
             layout.Children.Add(openAppsScroll);
-            openAppsPreviousEdge = OpenAppsEdge(false); openAppsNextEdge = OpenAppsEdge(true);
+            openAppsPreviousEdge = OpenAppsEdge(false); openAppsNextEdge = OpenAppsEdge(true); FadeOpenAppsEdges();
             layout.Children.Add(openAppsPreviousEdge); layout.Children.Add(openAppsNextEdge);
             openAppsScroll.PreviewMouseWheel += delegate(object sender, MouseWheelEventArgs e) {
                 ScrollOpenApps(openAppsScroll.HorizontalOffset + (e.Delta < 0 ? OpenAppSlot : -OpenAppSlot), true); e.Handled = true;

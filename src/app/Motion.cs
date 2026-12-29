@@ -31,7 +31,9 @@ namespace XGBP.Design
             public DependencyProperty Property;
             public AnimationClock Clock;
             public FrameworkElement Owner;
-            public double End;
+            public double End, Total, Shown; // Shown: instante do ultimo quadro desenhado (MotionPacing.cs)
+            public bool Drawn;
+            public Action Finished;
         }
         readonly List<MotionClock> motionClocks = new List<MotionClock>();
         readonly HashSet<Control> motionButtons = new HashSet<Control>();
@@ -108,15 +110,10 @@ namespace XGBP.Design
             animation.KeyFrames.Add(new SplineDoubleKeyFrame(end, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(ms + delay)),
                 new KeySpline(exit ? 1 : 0, 0, exit ? 1 : 0, 1)));
             var item = new MotionClock { Target = target, Property = property, Owner = target as FrameworkElement ?? target.GetValue(MotionScroll.OwnerProperty) as FrameworkElement,
-                End = end, Clock = (AnimationClock)animation.CreateClock(true) };
-            motionClocks.Add(item); motionStarted++;
-            item.Clock.Completed += delegate {
-                if (!motionClocks.Remove(item)) return;
-                ApplyClock(target, property, null); item.Clock.Controller.Remove(); target.SetCurrentValue(property, end);
-                if (completed != null) completed();
-            };
+                End = end, Total = ms + delay, Finished = completed, Clock = (AnimationClock)animation.CreateClock(true) };
+            motionClocks.Add(item); motionStarted++; StartMotionPacing();
             ApplyClock(target, property, item.Clock);
-            item.Clock.Controller.Begin(); item.Clock.Controller.SeekAlignedToLastTick(TimeSpan.Zero, TimeSeekOrigin.BeginTime);
+            item.Clock.Controller.Begin(); item.Clock.Controller.Pause(); item.Clock.Controller.SeekAlignedToLastTick(TimeSpan.Zero, TimeSeekOrigin.BeginTime);
         }
         void StopMotion()
         {
@@ -177,11 +174,11 @@ namespace XGBP.Design
         {
             var sidebar = MotionPart("Sidebar"); var transform = MotionTranslation(sidebar);
             sidebar.IsHitTestVisible = true;
-            motionClosing = false; motionCloseVersion++;
+            motionClosing = false; motionCloseVersion++; TrackBackdrop();
             BeginOpeningPresentation();
             // A entrada dura 250 ms; a confirmacao Steam controla somente disponibilidade e atenuacao.
             int entrance = MotionEntrance;
-            MotionTo(transform, TranslateTransform.XProperty, 0, entrance, fresh ? (double?)-(sceneEdge + sidebar.ActualWidth) : null);
+            MotionTo(transform, TranslateTransform.XProperty, 0, entrance, fresh ? (double?)OpeningTravel(sidebar) : null);
             MotionTo(sidebar, UIElement.OpacityProperty, 1, entrance, fresh ? (double?).25 : null, 0,
                 delegate { EndOpeningPresentation("concluida", true); });
             MotionReveal(MotionPart("StatusArea"));
@@ -207,12 +204,12 @@ namespace XGBP.Design
             StopDescription();
             Sound("fechar");
             ClearHeld(); motionTicker.Stop();
-            motionClosing = true; int version = ++motionCloseVersion;
+            motionClosing = true; int version = ++motionCloseVersion; TrackBackdrop();
             if (!MotionEnabled) { completed(); return; }
             MotionPart("Sidebar").IsHitTestVisible = false;
             // Nenhum clock de midia ou de conteudo sobrevive ao fechamento.
             StopMotion();
-            MotionTo(MotionTranslation(MotionPart("Sidebar")), TranslateTransform.XProperty, -48, MotionNormal, null, 0, null, true);
+            MotionTo(MotionTranslation(MotionPart("Sidebar")), TranslateTransform.XProperty, ClosingTravel, MotionNormal, null, 0, null, true);
             MotionTo(MotionPart("StatusArea"), UIElement.OpacityProperty, 0, MotionNormal);
             MotionTo(MotionPart("Sidebar"), UIElement.OpacityProperty, 0, MotionNormal, null, 0, delegate { if (motionClosing && version == motionCloseVersion) completed(); }, true);
         }

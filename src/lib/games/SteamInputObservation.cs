@@ -1,8 +1,9 @@
-// Confirmacao nova do Steam Input: identidade do arquivo, prefixo preservado e linhas completas.
+// Confirmacao nova do Steam Input: identidade do arquivo, prefixo preservado, linhas completas e uma troca de log.
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
 namespace XGBP.Games
@@ -57,18 +58,21 @@ namespace XGBP.Games
 
     public sealed class SteamInputLogCursor
     {
-        const int Limit = 256 * 1024;
+        const int Limit = 256 * 1024, RenameTries = 5, RenamePauseMs = 10;
+        internal Action<int> Pause = Thread.Sleep;
         readonly string path;
         readonly long start;
         readonly byte[] anchor;
         readonly FileIdentity identity;
         readonly bool skipPartial;
-        bool invalid;
+        bool invalid, rotated;
+        FileIdentity next;
+        long nextLength;
         public SteamInputLogCursor(string path)
         {
             if (string.IsNullOrEmpty(path)) throw new IOException("Log da Steam indisponivel.");
             this.path = path;
-            using (var file = Open())
+            using (var file = Open(path))
             {
                 identity = Identify(file); start = file.Length;
                 anchor = new byte[Math.Min(128L, start)];
@@ -76,27 +80,65 @@ namespace XGBP.Games
                 skipPartial = anchor.Length > 0 && anchor[anchor.Length - 1] != 10;
             }
         }
-        FileStream Open() { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
+        static FileStream Open(string path) { return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
+        // A Steam renomeia o log cheio para X.previous.txt e recomeca X.txt (ADR 0124).
+        internal static string PreviousPath(string path)
+        { return Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + ".previous" + Path.GetExtension(path)); }
         public string ReadNew()
         {
             if (invalid) throw new IOException("O log da Steam mudou durante a confirmacao.");
             try
             {
-                using (var file = Open())
-                {
-                    var current = Identify(file);
-                    if (!identity.Same(current) || file.Length < start || file.Length - start > Limit)
-                        throw new IOException("Log da Steam rotacionado, truncado ou fora do limite.");
-                    file.Position = start - anchor.Length; var check = new byte[anchor.Length]; ReadAll(file, check);
-                    for (int i = 0; i < anchor.Length; i++) if (check[i] != anchor[i]) throw new IOException("Log da Steam reescrito.");
-                    var buffer = new byte[file.Length - start]; file.Position = start; ReadAll(file, buffer);
-                    string text = Encoding.UTF8.GetString(buffer); int end = text.LastIndexOf('\n');
-                    if (end < 0 || end != text.Length - 1) return "";
-                    int first = skipPartial ? text.IndexOf('\n') + 1 : 0;
-                    return first > end ? "" : text.Substring(first, end + 1 - first);
-                }
+                string text = Encoding.UTF8.GetString(Added()); int end = text.LastIndexOf('\n');
+                if (end < 0 || end != text.Length - 1) return "";
+                int first = skipPartial ? text.IndexOf('\n') + 1 : 0;
+                return first > end ? "" : text.Substring(first, end + 1 - first);
             }
             catch { invalid = true; throw; }
+        }
+        static IOException Changed() { return new IOException("Log da Steam rotacionado, truncado ou fora do limite."); }
+        byte[] Added()
+        {
+            using (var file = OpenCurrent())
+            {
+                var current = Identify(file);
+                if (!rotated && identity.Same(current)) return Tail(file);
+                // So a primeira troca e seguida, e so com o arquivo do inicio do ciclo reconhecido no nome antigo.
+                long length = file.Length;
+                if (rotated && !next.Same(current) || length < nextLength) throw Changed();
+                byte[] before;
+                using (var old = Open(PreviousPath(path)))
+                {
+                    if (!identity.Same(Identify(old))) throw Changed();
+                    before = Tail(old);
+                }
+                // Uma linha cortada na troca nao pode ser completada nem emendada na primeira linha do novo.
+                if (before.Length == 0 ? skipPartial : before[before.Length - 1] != 10) throw Changed();
+                if (before.Length + length > Limit) throw Changed();
+                var all = new byte[before.Length + length]; before.CopyTo(all, 0);
+                var added = new byte[length]; ReadAll(file, added); added.CopyTo(all, before.Length);
+                rotated = true; next = current; nextLength = length;
+                return all;
+            }
+        }
+        // Entre renomear e recriar, o nome fica ausente por um instante. Sem arquivo novo, falha fechada.
+        FileStream OpenCurrent()
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try { return Open(path); }
+                catch (FileNotFoundException) { if (attempt >= RenameTries) throw; }
+                Pause(RenamePauseMs);
+            }
+        }
+        byte[] Tail(FileStream file)
+        {
+            long length = file.Length;
+            if (length < start || length - start > Limit) throw Changed();
+            file.Position = start - anchor.Length; var check = new byte[anchor.Length]; ReadAll(file, check);
+            for (int i = 0; i < anchor.Length; i++) if (check[i] != anchor[i]) throw new IOException("Log da Steam reescrito.");
+            var buffer = new byte[length - start]; file.Position = start; ReadAll(file, buffer);
+            return buffer;
         }
         static void ReadAll(FileStream file, byte[] bytes)
         {

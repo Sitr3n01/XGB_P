@@ -140,12 +140,13 @@ namespace XGBP.Design
         void AmdMicrophone(MicrophoneState mic)
         {
             var block = new StackPanel { Margin = new Thickness(0, 0, 0, 6) }; body.Children.Add(block);
-            var label = new DockPanel { Margin = new Thickness(0, 0, 0, 3) }; block.Children.Add(label);
+            var label = new DockPanel { Margin = new Thickness(12, 0, 12, 3) }; block.Children.Add(label); // bordas do texto, como no Som
             int volume = amdMicVolume >= 0 ? amdMicVolume : mic.Volume;
             var value = Text(mic.Muted ? "Mudo" : volume + "%", 14, mic.Muted ? "Critical" : "Muted"); value.MinWidth = 44; value.TextAlignment = TextAlignment.Right;
             DockPanel.SetDock(value, Dock.Right); label.Children.Add(value);
-            var name = Text(mic.Name, 15, "TextPrimary"); name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis; label.Children.Add(name);
-            var row = new Grid(); row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            var name = Text(mic.Name, 16, "TextPrimary"); name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming =
+                TextTrimming.CharacterEllipsis; label.Children.Add(name);
+            var row = new Grid { Margin = new Thickness(11, 0, 6, 0) }; row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); block.Children.Add(row);
             var mute = new Button { Width = 34, Height = 34, Style = (Style)window.FindResource("MuteButton"), Tag = "amd-mic-mute", Content = RecordingIcon(mic.Muted ? "microphone-muted" : "microphone", 18) };
             System.Windows.Automation.AutomationProperties.SetName(mute, mic.Muted ? "Ativar o microfone" : "Silenciar o microfone");

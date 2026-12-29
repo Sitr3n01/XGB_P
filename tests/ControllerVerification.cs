@@ -1,5 +1,6 @@
 // Regressao do caminho relatorio HID -> gesto -> interface. Sem HID, teclado ou comandos externos reais.
 using System;
+using XGBP.Media;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -125,7 +126,19 @@ namespace XGBP.Design
                 ControllerAssert(panel == 6 && Keyboard.FocusedElement == rail[1], "analogico fica ancorado na Biblioteca apos centro e atualizacao");
                 window.UpdateLayout(); SaveRender("biblioteca-foco");
                 press("OPTIONS"); ControllerAssert(panel == 5, "Options abre Configuracoes"); press("TRIANGULO"); ControllerAssert(panel == 0, "Triangulo volta a Home");
+                // Com duas midias, quadrado troca a fonte sem mover o foco (ADR 0130); com uma, foca o trilho como antes.
+                FocusFirstAction(); before = Keyboard.FocusedElement; string source = mediaShown; press("QUADRADO");
+                ControllerAssert(mediaShown != source && Keyboard.FocusedElement == before, "Quadrado troca a midia");
+                var media = mediaSessions; mediaSessions = new List<MediaSessionState> { media[0] }; RenderMedia();
                 press("QUADRADO"); ControllerAssert(Keyboard.FocusedElement == rail[0], "Quadrado foca trilho");
+                mediaPinned = mediaHeld = null; mediaSessions = media; RenderMedia();
+                // O mesmo pelos botoes do controle, com a seta no cabecalho (tela alta).
+                double low = window.Height; window.Height = 1152; window.UpdateLayout(); RenderMedia(); window.UpdateLayout(); mediaPlay.Focus();
+                press("CIMA"); ControllerAssert(Keyboard.FocusedElement == mediaSwitch, "direcional para cima chega a seta da midia");
+                source = mediaShown; press("X"); ControllerAssert(mediaShown != source && Keyboard.FocusedElement == mediaSwitch, "X na seta troca a midia");
+                send("LS_BAIXO", true); send("LS_BAIXO", false); ControllerAssert(mediaTransportRow.Contains(Keyboard.FocusedElement as Control),
+                    "analogico para baixo volta aos botoes");
+                mediaPinned = mediaHeld = null; window.Height = low; window.UpdateLayout(); RenderMedia(); window.UpdateLayout(); FocusNavigation(0);
                 press("L3"); ControllerAssert(!rail.Contains(Keyboard.FocusedElement as Button), "L3 entra no painel");
                 press("R3"); ControllerAssert(Keyboard.FocusedElement == rail[0], "R3 foca trilho");
                 press("TOUCHPAD"); ControllerAssert(!rail.Contains(Keyboard.FocusedElement as Button), "touchpad entra no painel");

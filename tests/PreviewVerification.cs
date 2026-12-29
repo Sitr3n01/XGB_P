@@ -69,15 +69,15 @@ namespace XGBP.Design
             VerifyGameTransitions();
             VerifySteamSessionRelease();
             VerifyMedia();
-            VerifyMediaConflicts();
+            VerifyMediaConflicts(); VerifyMediaSource();
             VerifyPerf();
             VerifyBattery(); VerifyStatus(); VerifyHeadsetStatus(); VerifyMicrophoneStatus();
             VerifySteamActions();
-            VerifyWindowFocus();
+            VerifyWindowFocus(); VerifyGameMinimize();
             VerifySteamInput();
             VerifySettingsActions();
-            VerifyConnections();
-            VerifySettingsExtras();
+            VerifyConnections(); VerifySettingsSpacing(); VerifyPanelRows();
+            VerifySettingsExtras(); VerifyScreens(); VerifyFlyouts();
             VerifyStores(); VerifyPrograms();
             VerifyRailFocus();
             VerifySounds();
@@ -97,8 +97,9 @@ namespace XGBP.Design
             VerifyLauncherChildren(); VerifyXboxGames();
             VerifyExitGamingMode();
             VerifyTaskbarAutoHide(); VerifyAppVolume(); VerifySteamStatus();
-            VerifyKeyboard(); VerifyKeyboardCompose(); VerifyWake(); VerifyTv(); VerifyTvCore(); VerifyTvIntegration();
-            VerifyAccentTheme();
+            VerifyKeyboard(); VerifyKeyboardCompose(); VerifySystemKeyboard(); VerifyWake(); VerifyTv(); VerifyTvCore(); VerifyTvIntegration();
+                VerifyRemotePlay();
+            VerifyAccentTheme(); VerifyPanelMaterial();
             VerifyScene(); VerifyRailSetting(); // por ultimo: liga e desliga o layout real (ADR 0112)
             File.WriteAllText(Path.Combine(Output, "verificacao.txt"),
                 "OK: 5 paineis renderizados (sem Jogo atual); camada sem titulo, selo, dicas ou botao de encerrar; ce" +

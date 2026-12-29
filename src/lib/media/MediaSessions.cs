@@ -26,7 +26,7 @@ namespace XGBP.Media
         public TimeSpan Position, Duration;
         public DateTimeOffset UpdatedAt;
         public double Rate = 1;
-        public byte[] Cover;
+        public byte[] Cover, Icon; // Icon: preenchido por quem apresenta
         public bool Playing { get { return Status == "playing"; } }
 
         // O app informa a posicao de tempos em tempos; entre as leituras ela avanca pelo relogio.
@@ -76,18 +76,16 @@ namespace XGBP.Media
                 var current = m.GetCurrentSession();
                 var result = new List<MediaSessionState>();
                 var live = new HashSet<long>();
-                long currentIdentity = current == null ? 0 : SessionIdentity(current);
                 foreach (var session in m.GetSessions())
                 {
                     var item = new MediaSessionState { AppId = session.SourceAppUserModelId ?? "" };
                     long identity = SessionIdentity(session); live.Add(identity);
                     item.Key = SessionKeys.Get(identity, item.AppId, session);
-                    item.Current = identity == currentIdentity;
                     try { Fill(session, item); }
                     catch (Exception ex) { item.Status = "closed"; item.Title = ""; item.Error = ex.Message; }
                     result.Add(item);
                 }
-                SessionKeys.Retain(live);
+                SessionKeys.Retain(live); if (current != null) MarkCurrent(result, Snapshot(current));
                 // As duas tabelas acompanham so as faixas atuais; faixas sem capa tambem saem (CoverSeen crescia sem limite).
                 foreach (var key in new List<string>(CoverSeen.Keys)) if (!result.Exists(s => s.CoverKey == key)) { Covers.Remove(key); CoverSeen.Remove(key); }
                 foreach (var key in new List<string>(Covers.Keys)) if (!CoverSeen.ContainsKey(key)) Covers.Remove(key);
@@ -152,6 +150,25 @@ namespace XGBP.Media
                 if (SessionKeys.Get(identity, id, session) == key) found = session;
             }
             SessionKeys.Retain(live); return found;
+        }
+        // A sessao atual vem em outro objeto COM, nunca o mesmo da lista (medido): a comparacao e pelo app e pelo momento informado.
+        internal static void MarkCurrent(List<MediaSessionState> sessions, MediaSessionState current)
+        {
+            var same = current == null ? new List<MediaSessionState>() : sessions.FindAll(s => s.AppId == current.AppId && s.Error == null);
+            var match = same.Count < 2 ? null : same.Find(s => s.Status == current.Status && s.Duration == current.Duration && s.UpdatedAt ==
+                current.UpdatedAt);
+            if (match == null && same.Count > 0) match = same[0];
+            if (match != null) match.Current = true;
+        }
+        static MediaSessionState Snapshot(GlobalSystemMediaTransportControlsSession session)
+        {
+            try
+            {
+                var item = new MediaSessionState { AppId = session.SourceAppUserModelId ?? "" }; var timeline = session.GetTimelineProperties();
+                item.Status = session.GetPlaybackInfo().PlaybackStatus.ToString().ToLowerInvariant(); item.UpdatedAt = timeline.LastUpdatedTime;
+                item.Duration = timeline.EndTime > timeline.StartTime ? timeline.EndTime - timeline.StartTime : TimeSpan.Zero; return item;
+            }
+            catch (Exception) { return null; } // a sessao pode fechar durante a leitura
         }
         static long SessionIdentity(object session)
         {

@@ -132,6 +132,7 @@ namespace XGBP.Design
                     ActionLabel("amd-tune-vsync.mode").EndsWith(
                     "Ligada, salvo o jogo pedir"), "abre na opcao atual");
                 window.UpdateLayout(); SaveRender("amd-ajustes-seletor");
+                check(FlyoutClipped() == null, "lista inteira com e sem trilho: " + FlyoutClipped());
                 Navigate("BAIXO"); check(FocusedTag() == "amd-tune-vsync.mode-opt-3", "desce na lista");
                 Navigate("BAIXO"); check(FocusedTag() == "amd-tune-vsync.mode", "lista circula ate o seletor");
                 Navigate("CIMA"); Navigate("ESQUERDA"); check(FocusedTag() == "amd-tune-vsync.mode-opt-3", "foco preso na lista");
@@ -143,13 +144,13 @@ namespace XGBP.Design
                     "Sincronização vertical · Sempre ligada" &&
                     FocusedTag() == "amd-tune-vsync.mode", "escolher aplica e confirma");
                 press("amd-tune-aa.mode"); press("amd-tune-aa.mode-opt-2");
-                check(LatestHistoryText() == "Anti-aliasing: Substituir o do jogo." && find("amd-tune-aa.level") != null && ActionLabel("amd-tune-aa.level") ==
-                    "Nível · —", "nivel do AA so ao substituir");
+                check(LatestHistoryText() == "Anti-aliasing: Substituir o do jogo." && find("amd-tune-aa.level") != null &&
+                    ActionLabel("amd-tune-aa.level") == "Nível · —", "nivel do AA so ao substituir");
                 press("amd-tune-aa.level"); press("amd-tune-aa.level-opt-4"); check(LatestHistoryText() == "Nível do anti-aliasing: 4x." &&
-                    driver["aa"].Get("level") ==
-                    4, "nivel do AA");
+                    driver["aa"].Get("level") == 4, "nivel do AA");
                 press("amd-tune-tess.mode"); press("amd-tune-tess.mode-opt-2"); check(ActionLabel("amd-tune-tess.level") == "Nível · 64x",
                     "nivel da tesselacao so ao substituir");
+                press("amd-tune-tess.level"); check(FlyoutClipped() == null, "ultima lista inteira com e sem trilho: " + FlyoutClipped()); Back();
                 press("amd-tune-aniso"); check(ActionLabel("amd-tune-aniso.level") == "Nível · 16x", "nivel da anisotropica com o recurso ligado");
                 press("amd-tune-boost"); press("amd-tune-boost.resolution");
                 check(find("amd-tune-boost.resolution-opt-50") != null && find("amd-tune-boost.resolution-opt-67") != null && FocusedTag() ==
@@ -207,6 +208,8 @@ namespace XGBP.Design
                 // Redefinir cache: confirmacao, cancelar e voltar nao executam.
                 press("amd-reset"); check(FocusedTag() == "amd-reset-cancel" && BodyHas("Redefinir o cache do sombreador?") && resets == 0,
                     "pede confirmacao com foco em cancelar");
+                check(RowProblem("amd-reset-cancel") == "" && RowProblem("amd-reset-confirm") == "", "confirmacao com as linhas comuns: " +
+                    RowProblem("amd-reset-cancel"));
                 window.UpdateLayout(); SaveRender("amd-ajustes-redefinir");
                 Back(); check(FocusedTag() == "amd-reset" && resets == 0 && !amdResetConfirm, "voltar cancela");
                 press("amd-reset"); press("amd-reset-cancel"); check(FocusedTag() == "amd-reset" && resets == 0, "cancelar nao executa");

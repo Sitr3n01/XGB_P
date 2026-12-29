@@ -13,6 +13,10 @@ namespace XGBP.Design
         long openingEpoch, openingStarted, openingRequested;
         double openingFirstFrame, openingLastFrame, openingMaxFrame;
         TimeSpan openingRenderTime;
+        // Milissegundos desde o pedido ate o fim de cada etapa: mostra onde a primeira abertura gasta o tempo.
+        readonly System.Text.StringBuilder openingSteps = new System.Text.StringBuilder();
+        void MarkOpening(string step)
+        { openingSteps.Append(openingSteps.Length == 0 ? "" : ",").Append(step).Append(':').Append((int)OpeningElapsed(openingRequested)); }
 
         void BeginOpeningPresentation()
         {
@@ -50,8 +54,9 @@ namespace XGBP.Design
                     "; duracaoMs=" + OpeningElapsed(openingStarted).ToString("F1", CultureInfo.InvariantCulture) +
                     "; primeiroFrameMs=" + openingFirstFrame.ToString("F1", CultureInfo.InvariantCulture) +
                     "; maiorIntervaloMs=" + openingMaxFrame.ToString("F1", CultureInfo.InvariantCulture) +
-                    "; quadros=" + openingFrames + "; intervalosAcima33ms=" + openingSlowFrames + "; atualizacoesAdiadas=" + openingDeferred);
-            if (flush) QueueOpeningVisuals();
+                    "; etapasMs=" + openingSteps + "; quadros=" + openingFrames + "; intervalosAcima33ms=" + openingSlowFrames +
+                        "; atualizacoesAdiadas=" + openingDeferred);
+            if (flush) { QueueOpeningVisuals(); WarmPanels(); }
         }
         void QueueOpeningVisuals()
         {
@@ -61,8 +66,11 @@ namespace XGBP.Design
                 openingFlushPending = false;
                 if (openingActive || !window.IsVisible) return;
                 int work = openingWork; openingWork = 0;
-                if ((work & 1) != 0) RebuildOpenApps();
-                if ((work & 2) != 0) RenderGames(false);
+                ArriveWithMotion(delegate {
+                    if ((work & 1) != 0) RebuildOpenApps();
+                    if ((work & 2) != 0) RenderGames(false);
+                    if ((work & 4) != 0) RenderMedia();
+                });
             });
         }
         int OpeningGateFadeMs()

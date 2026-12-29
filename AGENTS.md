@@ -37,7 +37,7 @@ Este arquivo traz só regras e orientação estável. Estado, histórico e decis
 | Caminho | Conteúdo |
 |---|---|
 | `src/app/` | aplicativo WPF (`partial class Preview`): painéis, ativação, foco, Steam, jogos, teclado, animação |
-| `src/lib/` | integrações com o Windows por área: `dualsense`, `gaming`, `games`, `windows`, `audio`, `media`, `hardware`, `network`, `display`, `amd`, `input`, `runtime` |
+| `src/lib/` | integrações com o Windows por área: `dualsense`, `gaming`, `games`, `windows`, `audio`, `media`, `hardware`, `network`, `display`, `amd`, `remoteplay`, `input`, `runtime` |
 | `tests/` | suítes de verificação, compiladas só no `XGB_P.Tests.exe` |
 | `tools/` | diagnósticos somente leitura e o microbenchmark de apresentação |
 | `scripts/` | build, bateria, gates e empacotamento |

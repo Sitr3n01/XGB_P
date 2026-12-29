@@ -1,4 +1,4 @@
-// Destaque do Windows (ADR 0055). Somente leitura; superficies e cores semanticas continuam locais.
+// Destaque do Windows (ADR 0055), somente leitura. O fundo dos paineis esta em AccentSurfaces.cs; erros e avisos nao mudam.
 using System;
 using System.Globalization;
 using System.IO;
@@ -10,7 +10,7 @@ using Windows.UI.ViewManagement;
 namespace XGBP.Design
 {
     // Fonte explicita das ligacoes: nao depende do contexto de heranca de pinceis compartilhados.
-    public sealed class AccentState : DependencyObject
+    public sealed partial class AccentState : DependencyObject
     {
         public static readonly DependencyProperty FillProperty = DependencyProperty.Register("Fill", typeof(Color), typeof(AccentState), new PropertyMetadata(Color.FromRgb(0x10, 0x7C, 0x10)));
         public static readonly DependencyProperty FocusProperty = DependencyProperty.Register("Focus", typeof(Color), typeof(AccentState), new PropertyMetadata(Color.FromRgb(0x32, 0xA8, 0x32)));
@@ -28,8 +28,8 @@ namespace XGBP.Design
 
         public static double Luminance(Color color)
         { return .2126 * Linear(color.R / 255.0) + .7152 * Linear(color.G / 255.0) + .0722 * Linear(color.B / 255.0); }
-        static double Linear(double value) { return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4); }
-        static byte Srgb(double value)
+        internal static double Linear(double value) { return value <= .04045 ? value / 12.92 : Math.Pow((value + .055) / 1.055, 2.4); }
+        internal static byte Srgb(double value)
         { return (byte)Math.Max(0, Math.Min(255, Math.Round(255 * (value <= .0031308 ? 12.92 * value : 1.055 * Math.Pow(value, 1 / 2.4) - .055)))); }
         public static double Contrast(Color a, Color b)
         { double x = Luminance(a), y = Luminance(b); return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05); }
@@ -63,12 +63,13 @@ namespace XGBP.Design
             }
             return Lighter(value, high);
         }
-        public static AccentPalette Create(Color value, Color[] surfaces, Color meter)
+        // graphics: superficies so do contorno e dos preenchimentos; sem elas, as mesmas do texto.
+        public static AccentPalette Create(Color value, Color[] surfaces, Color meter, Color[] graphics = null)
         {
-            value.A = 255;
-            var fillBackgrounds = new Color[surfaces.Length + 1]; surfaces.CopyTo(fillBackgrounds, 0); fillBackgrounds[surfaces.Length] = meter;
+            value.A = 255; var under = graphics ?? surfaces;
+            var fillBackgrounds = new Color[under.Length + 1]; under.CopyTo(fillBackgrounds, 0); fillBackgrounds[under.Length] = meter;
             return new AccentPalette { Source = value, Fill = Legible(value, GraphicTarget, fillBackgrounds),
-                Focus = Legible(value, GraphicTarget, surfaces), Text = Legible(value, TextTarget, surfaces) };
+                Focus = Legible(value, GraphicTarget, under), Text = Legible(value, TextTarget, surfaces) };
         }
         public static string Hex(Color value) { return "#" + value.R.ToString("X2") + value.G.ToString("X2") + value.B.ToString("X2"); }
     }
@@ -79,14 +80,13 @@ namespace XGBP.Design
         bool accentSubscribed;
         Func<Color?> accentRead;
         AccentPalette accentPalette;
-        bool accentReadFailed;
+        bool accentReadFailed, accentFollow = true; // ADR 0128: desligado, o contorno usa o verde da barra
         int accentRevision;
         Color[] AccentSurfaces()
         {
-            string[] keys = { "SurfaceRail", "SurfacePanel", "SurfaceCard", "SurfaceHover", "SurfaceSelected", "SurfacePressed", "SurfaceFlyout", "DescriptionSurface" };
-            var values = new Color[keys.Length];
-            for (int n = 0; n < keys.Length; n++) values[n] = AccentPalette.OverWhite(Brush(keys[n]).Color);
-            return values;
+            if (!panelLook.Solid) return panelLook.Samples();
+            var s = (AccentState)window.FindResource("AccentState");
+            return Array.ConvertAll(new[] { s.Rail, s.Panel, s.Card, s.Hover, s.Selected, s.Pressed, s.Flyout, s.Description }, AccentPalette.OverWhite);
         }
         Color? ReadWindowsAccent()
         {
@@ -96,7 +96,7 @@ namespace XGBP.Design
         }
         void StartAccentTheme()
         {
-            accentRead = verify ? (Func<Color?>)delegate { return AccentPalette.Fallback; } : ReadWindowsAccent;
+            accentRead = verify ? (Func<Color?>)delegate { return null; } : ReadWindowsAccent; // testes: cores proprias da barra
             RefreshAccentTheme();
         }
         void EnsureAccentSubscription(bool diagnostic = false)
@@ -106,6 +106,7 @@ namespace XGBP.Design
                 try {
                     accentSettings = new UISettings();
                     accentSettings.ColorValuesChanged += WindowsAccentChanged; accentSubscribed = true;
+                    accentSettings.AdvancedEffectsEnabledChanged += WindowsAccentChanged; // efeitos de transparencia
                 }
                 catch (Exception ex) { WriteLog("destaque: notificacao indisponivel | " + ex.Message); }
             }
@@ -118,27 +119,31 @@ namespace XGBP.Design
         void RefreshAccentTheme()
         {
             if (disposed || accentRead == null) return;
-            EnsureAccentSubscription();
+            EnsureAccentSubscription(); bool look = RefreshPanelLook(); // antes do contraste, medido sobre o fundo atual
             Color? source = null;
-            try { source = accentRead(); } catch (Exception) { }
-            bool failed = !source.HasValue || source.Value.A == 0;
+            if (accentFollow) try { source = accentRead(); } catch (Exception) { }
+            bool failed = accentFollow && (!source.HasValue || source.Value.A == 0);
             if (failed && !accentReadFailed) WriteLog("destaque: leitura indisponivel; mantendo a ultima cor ou verde de reserva");
             accentReadFailed = failed;
-            if (failed && accentPalette != null) return;
-            Color color = failed ? AccentPalette.Fallback : source.Value; color.A = 255;
-            if (accentPalette != null && accentPalette.Source == color) return;
-            var palette = AccentPalette.Create(color, AccentSurfaces(), Brush("MeterTrack").Color);
+            Color color = !accentFollow ? AccentPalette.Fallback : !failed ? source.Value : accentPalette != null ? accentPalette.Source :
+                AccentPalette.Fallback;
+            color.A = 255; if (accentPalette != null && accentPalette.Source == color && !look) return;
+            // Translucido: a trilha varia com o que esta atras, entao o preenchimento e medido so contra o painel; o cursor branco marca o ponto.
+            var graphics = panelLook.Solid ? null : panelLook.Graphics();
+            var meter = panelLook.Solid ? ((AccentState)window.FindResource("AccentState")).Meter : graphics[0];
+            var palette = AccentPalette.Create(color, AccentSurfaces(), meter, graphics);
             // Nomes Green historicos. Ligacoes a uma fonte explicita atualizam estilos e C# sem reconstruir a UI.
             var state = (AccentState)window.FindResource("AccentState");
             state.Fill = palette.Fill; state.Focus = palette.Focus; state.Text = palette.Text;
             accentPalette = palette; accentRevision++;
-            WriteLog("destaque: " + (verify ? "fixture" : failed ? "reserva" : "Windows") + " | base=" + AccentPalette.Hex(color) +
+            WriteLog("destaque: " + (verify ? "fixture" : !accentFollow ? "verde da barra" : failed ? "reserva" : "Windows") + " | base=" +
+                AccentPalette.Hex(color) +
                 "; preenchimento=" + AccentPalette.Hex(palette.Fill) + "; foco=" + AccentPalette.Hex(palette.Focus) + "; texto=" + AccentPalette.Hex(palette.Text));
         }
         bool StopAccentTheme()
         {
             if (accentSettings != null && accentSubscribed)
-                try { accentSettings.ColorValuesChanged -= WindowsAccentChanged; }
+                try { accentSettings.ColorValuesChanged -= WindowsAccentChanged; accentSettings.AdvancedEffectsEnabledChanged -= WindowsAccentChanged; }
                 catch (Exception ex) { WriteLog("destaque: falha ao remover observador | " + ex.Message); return false; }
             accentSubscribed = false; accentSettings = null; accentRead = null;
             return true;

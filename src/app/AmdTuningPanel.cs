@@ -69,7 +69,8 @@ namespace XGBP.Design
             else if (error != null) { amdTuningError = error; WriteLog("amd ajustes: leitura falhou | " + error); }
             if (folder != null) amdTuningFolder = folder;
             // Com um slider em movimento, a releitura espera: reconstruir interromperia o arraste.
-            if (panel == AmdTuningPanel && window.IsVisible && amdSliderId == null && TuningSignature() != amdTuningSignature) RebuildAmdTuning(null);
+            if (panel == AmdTuningPanel && window.IsVisible && amdSliderId == null && TuningSignature() != amdTuningSignature)
+                ArriveWithMotion(delegate { RebuildAmdTuning(null); });
         }
         string TuningSignature()
         {
@@ -346,11 +347,10 @@ if (failure != null) { FinishFeedback(notice, failure.Message, FeedbackKind.Erro
             string unusable = TuningStateText(f);
             if (amdResetConfirm && unusable == null)
             {
-                body.Children.Add(Text("Redefinir o cache do sombreador?", 21, "TextPrimary"));
-            var note = Text("Os jogos recompilam os shaders na próxima abertura; os primeiros minutos podem ter engasgos. Nenhum " +"ajuste muda.", 15, "Muted");
-                note.Margin = new Thickness(0, 4, 0, 10); body.Children.Add(note);
-                Action("Cancelar", CancelAmdReset).Tag = "amd-reset-cancel";
-                Action("Confirmar · Redefinir", ConfirmAmdReset).Tag = "amd-reset-confirm";
+                ConfirmationText("Redefinir o cache do sombreador?",
+                    "Os jogos recompilam os shaders na próxima abertura; os primeiros minutos podem ter engasgos. Nenhum ajuste muda.");
+                ConnectionButton(body, "Cancelar", "", "amd-reset-cancel", CancelAmdReset);
+                ConnectionButton(body, "Confirmar · Redefinir", "", "amd-reset-confirm", ConfirmAmdReset);
                 return;
             }
             var row = ConnectionButton(body, "Redefinir cache do sombreador", unusable ?? (amdTuningPending == "resetcache" ? "Redefinindo…" : "↺"), "amd-reset",

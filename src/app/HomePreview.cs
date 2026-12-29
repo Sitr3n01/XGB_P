@@ -124,7 +124,7 @@ namespace XGBP.Design
                     int step = key == "DIREITA" ? 1 : -1, next = col + step;
                     while (next >= 0 && next < items.Count && !items[next].IsEnabled) next += step;
                     if (next >= 0 && next < items.Count) { homeColumn = next; items[next].Focus(); }
-                    else if (key == "ESQUERDA") FocusNavigation(0);
+                    else if (key == "ESQUERDA") FocusNavigation(0); else FocusMediaSwitch(items);
                 }
                 else if (key == "CIMA" || key == "BAIXO")
                 {
@@ -155,7 +155,8 @@ namespace XGBP.Design
         {
             returnToHome = false; SetPanel(0); window.UpdateLayout();
             int rowControls = 0; foreach (var r in homeRows) rowControls += r.Count;
-            if (homeRows.Count != 12 || openAppsRow.Count != openApps.Count || actions.Count != rowControls || actions.Count != 10 + openApps.Count + 9 + 6 + 1) // Tres fileiras, dez atalhos (ADR 0099).
+            if (homeRows.Count != 13 || openAppsRow.Count != openApps.Count || actions.Count != rowControls || actions.Count != 10 +
+                openApps.Count + 9 + 6 + 1) // Tres fileiras, dez atalhos (ADR 0099).
                 throw new Exception("Falha: conteudo da Home.");
             FocusHome("utility-downloads");
             if (utilitiesHint.Text != "Downloads" || ((TextBlock)window.FindName("Feedback")).Text != "") throw new Exception("Falha: nome do icone no titulo da secao.");

@@ -59,6 +59,7 @@ namespace XGBP.Design
                 read();
                 check(amdRelive != null && amdStatusText.Text == "Repetição instantânea ativa · últimos 3:45" && find("amd-replay").IsEnabled && amdCaptures.Count == 2 && amdMic != null, "leitura preenche o painel");
                 check(!actions.Exists(c => ((string)c.Tag ?? "").Contains("metric")) && find("amd-gif") == null && find("amd-ingame") == null, "metricas da AMD, GIF e repeticao no jogo fora da tela");
+                check(VolumeProblem(amdMicSlider) == "", "microfone nas bordas das linhas: " + VolumeProblem(amdMicSlider));
                 window.UpdateLayout(); SaveRender("amd-painel");
 
                 // Navegacao por linhas.
@@ -80,7 +81,8 @@ namespace XGBP.Design
                 now = now.AddSeconds(26); read();
                 check(amdCapture == null && LatestHistory().Type == FeedbackKind.Warning && LatestHistoryText().StartsWith("O AMD Software não confirmou a captura"), "sem arquivo novo: aviso de verificacao");
                 elevated = false; reopen(); press("amd-replay"); now = now.AddSeconds(26); read();
-                check(LatestHistory().Type == FeedbackKind.Attention && LatestHistoryText().Contains("Sempre executar como administrador"), "sem elevacao: pede administrador");
+                check(LatestHistory().Type == FeedbackKind.Attention && LatestHistoryText().Contains("Sempre como administrador"),
+                    "sem elevacao: pede administrador");
                 elevated = true;
                 files.Add(new ReliveCapture { Path = @"C:\Videos\Radeon ReLive\Flight\Flight_replay_2.mp4", Game = "Microsoft Flight Simulator 2024", Video = true, Replay = true, Modified = now, Bytes = 400, Length = TimeSpan.FromSeconds(225) });
                 reopen(); press("amd-replay"); files[files.Count - 1].Modified = now.AddSeconds(1); files.Add(new ReliveCapture { Path = @"C:\Videos\Radeon ReLive\Flight\Flight_replay_3.mp4",

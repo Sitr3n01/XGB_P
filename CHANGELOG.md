@@ -4,9 +4,28 @@ All notable changes to XGB_P are documented here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+
+- Optional Remote Play panel for a Sunshine host and Moonlight clients: read-only host status, network addresses, device profiles, links to the official pairing pages and a result you record yourself. It is off by default, installs nothing and never sees the Sunshine password or PIN ([guide](docs/guias/remote-play.md), ADRs [0120](docs/decisoes/0120-remote-play-com-sunshine-e-moonlight.md)–[0122](docs/decisoes/0122-tela-por-aparelho-pelo-sunshine.md)).
+- Opening the bar from the controller connected to the phone, off by default and only while a Sunshine session is proven from process ownership and ports ([ADR 0123](docs/decisoes/0123-barra-pelo-controle-do-aparelho.md)).
+- Settings → Display: resolution, refresh rate and display mode (PC only, duplicate, extend, second screen only). Every change reverts by itself after 20 seconds unless confirmed ([ADR 0127](docs/decisoes/0127-tela-nas-configuracoes.md)).
+- Panel background: neutral acrylic, theme color, dark theme color (default) or solid, drawn by the Windows compositor, with a solid fallback. The accent outline can be turned off (ADRs [0128](docs/decisoes/0128-cor-do-windows-nos-paineis.md)–[0129](docs/decisoes/0129-fundo-dos-paineis-com-desfoque-do-windows.md)).
+- Media source arrow: with two or more players, an arrow or Square switches the source ([ADR 0130](docs/decisoes/0130-fonte-da-midia-com-seta.md)).
+- The Windows touch keyboard is closed when it opens over a tracked game. On by default, with a switch in Settings ([ADR 0125](docs/decisoes/0125-fechar-o-teclado-do-windows-nos-jogos.md)).
+
 ### Changed
 
+- "Use the bar on the desktop" now covers PS, Win+G and the tray. The setting keeps its stored value, so whoever had Win+G on also gets PS ([ADR 0119](docs/decisoes/0119-barra-no-desktop-pelo-ps.md)).
+- Rows in Settings, Power, Sound, Recording and Performance share one height, padding and font size, and rows that open another program end with ↗ ([ADR 0131](docs/decisoes/0131-espacos-das-configuracoes.md)).
 - The READMEs and the roadmap now report the GitHub CI as passing on `main` since the 3.0.0 merge on November 13, 2026, replacing the note about the 2.1.0 failure, and the roadmap no longer says the port is unpublished.
+
+### Fixed
+
+- The fast Steam channel stopped working after a Steam update, because it required one exact file hash. It now checks Valve's signature and proves the channel by use: 286–348 ms over Big Picture against 2,313–2,800 ms ([ADR 0124](docs/decisoes/0124-canal-da-steam-provado-por-uso.md)).
+- A game that minimizes itself when the bar takes focus on the desktop returns behind the bar and is restored on close. Rehearsed with test windows only ([ADR 0126](docs/decisoes/0126-jogo-que-se-minimiza-ao-abrir-a-barra.md)).
+- The media player stuck to one app because the session Windows reports as current was never recognized ([ADR 0130](docs/decisoes/0130-fonte-da-midia-com-seta.md)).
+- The first visit to a panel no longer jumps: data that arrives late animates the height, and a slow frame delays the motion instead of skipping it ([ADR 0132](docs/decisoes/0132-primeira-visita-sem-salto.md)).
+- Automated tests never draw the bar on the visible screen.
 
 ## [3.1.0] — Unreleased
 

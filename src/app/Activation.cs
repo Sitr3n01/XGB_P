@@ -1,4 +1,5 @@
-// PS so no FSE; desktop confirmado admite apenas Win+G, mediante preferencia explicita. API incerta falha fechada.
+// PS, Win+G e bandeja no FSE; no desktop confirmado, os mesmos com a opcao "Usar a barra no desktop" (ADR 0119).
+// O teclado virtual automatico segue so no modo Xbox (KbXboxModeConfirmed). API incerta falha fechada.
 using System;
 using System.IO;
 using System.Text;
@@ -15,7 +16,8 @@ namespace XGBP.Design
         ModeWatcher activationWatcher;
         bool? activationMode;
         bool activationStarted;
-        bool activationDesktopPreference, desktopShowByWinG;
+        // DesktopWinG: nome historico do campo de launch.json; desde a ADR 0119 vale para PS, Win+G e bandeja.
+        bool activationDesktopPreference, desktopShowAuthorized;
         int activationEpoch;
         DateTime activationModeSince = DateTime.MinValue; // ultima mudanca de modo vista (relogio do controle)
 
@@ -51,6 +53,7 @@ namespace XGBP.Design
                 if (changedMode || !allowed) { if (window.IsVisible) Hide(); }
                 if (changedMode) KeyboardModeChanged();
                 if (modeEvent) TaskbarModeChanged(current); // ADR 0091
+                if (changedMode) RetryBackdrop();
                 if (allowed)
                 {
                     if (activationObserver != null && activationSubscription == null)
@@ -65,7 +68,8 @@ namespace XGBP.Design
                         }
                         catch (Exception ex) { WriteLog("ativacao: ponte Win+G indisponivel | " + ex.Message); }
                     }
-                    WriteLog(current == true ? "ativacao: FSE ativo; PS e Win+G autorizados" : "ativacao: desktop confirmado; somente Win+G autorizado");
+                    WriteLog(current == true ? "ativacao: FSE ativo; PS e Win+G autorizados" :
+                        "ativacao: desktop confirmado; PS e Win+G autorizados pela opcao do desktop");
                 }
                 else
                 {
@@ -74,13 +78,12 @@ namespace XGBP.Design
             }
             return allowed;
         }
-        bool GuideActivationAllowed() { return ActivationAllowed() && activationMode == true; }
+        // Pedido explicito (PS, Win+G ou bandeja) ja autorizado pelo modo: so ele abre no desktop; Show() direto nao.
         void RequestActivation(string origin)
         {
             if (!ActivationAllowed()) return;
-            if (activationMode != true && origin != "Win+G") return;
-            desktopShowByWinG = origin == "Win+G";
-            try { Toggle(); } finally { desktopShowByWinG = false; }
+            desktopShowAuthorized = true;
+            try { Toggle(); } finally { desktopShowAuthorized = false; }
             WriteLog("ativacao: " + origin + " | " + (window.IsVisible && !motionClosing ? "abriu" : "ocultou"));
         }
         void StopActivationObserver()
@@ -101,10 +104,15 @@ namespace XGBP.Design
         {
             bool? current = GamingExperience.Active();
             var preference = LaunchSettings.Load();
+            bool allowed = current == true || current == false && preference.DesktopWinG;
             string report = "API FSE: suportado=" + GamingExperience.Supported() + "; ativo=" + current +
-                "; podeAlternar=" + GamingExperience.CanSet() + ".\r\nPolitica permite PS=" + (current == true) +
-                "; Win+G=" + (current == true || current == false && preference.DesktopWinG) + "; preferencia desktop=" + preference.DesktopWinG +
+                "; podeAlternar=" + GamingExperience.CanSet() + ".\r\nPolitica permite PS=" + allowed +
+                "; Win+G=" + allowed + "; bandeja=" + allowed + "; teclado automatico=" + (current == true) + "; preferencia desktop=" +
+                    preference.DesktopWinG +
                 ". Diagnostico somente leitura; sem observador de teclado, sem alternar modo, sem abrir a barra.\r\n";
+            var watch = System.Diagnostics.Stopwatch.StartNew(); SteamFastNavigation.Prepare();
+            report += "Canal da Steam (ADR 0124): " + SteamFastNavigation.Channel.Describe() + " | conferido em " + watch.ElapsedMilliseconds +
+                " ms; nenhum comando enviado.\r\n";
             File.WriteAllText(Path.Combine(Output, "ativacao-real.txt"), report, Encoding.UTF8);
         }
 #endif

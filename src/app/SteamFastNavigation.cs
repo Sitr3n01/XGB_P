@@ -1,16 +1,16 @@
 // Canal observado no steam.exe local: Home/Biblioteca e, por entrada separada, desktop/liberacao da barra.
-// Nao cria chaves, altera permissoes ou executa comandos arbitrarios. Cliente desconhecido usa o protocolo.
+// Nao cria chaves, altera permissoes ou executa comandos arbitrarios. Cliente nao reconhecido ou canal nao provado usa o protocolo (ADR 0124).
 using System;
 using System.Diagnostics;
 using System.Collections.Generic;
 using System.IO;
 using System.Security;
 using System.Security.AccessControl;
-using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32;
 using XGBP.Desktop;
+using XGBP.Games;
 
 namespace XGBP.Design
 {
@@ -22,11 +22,10 @@ namespace XGBP.Design
 
     static class SteamFastNavigation
     {
-        const string KnownSha256 = "F8A4CA44008C516EEBECAFAA4BC26772B2A6EB0FEF8034BCE56A3311E21AB705";
+        public static readonly SteamChannel Channel = new SteamChannel(new SteamClientFiles(SteamClientFiles.DefaultProof));
         const string SteamKey = @"SOFTWARE\Valve\Steam", PendingValue = "TempAppCmdLine";
+        public const string NoPermission = "a barra esta sem administrador";
         static readonly object Sync = new object();
-        static string verifiedPath;
-        static long verifiedLength, verifiedStamp;
         [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(uint pid);
 
         public static bool Supported(string uri)
@@ -34,8 +33,8 @@ namespace XGBP.Design
 
         public static bool TrySend(string uri)
         {
-            if (!Supported(uri)) return false;
-            return Send(uri, true);
+            string ignored;
+            return Supported(uri) && Send(uri, false, out ignored);
         }
         // Transporte exclusivo da barra. O teclado e as paginas conservam suas rotas.
         public static bool InputSupported(string uri)
@@ -43,10 +42,33 @@ namespace XGBP.Design
         public static bool TrySendInput(string uri)
         {
             if (!InputSupported(uri)) return false;
-            return Send(uri, false);
+            string slow;
+            try { Send(uri, true, out slow); }
+            catch (SteamDeliveryUncertainException) { Channel.Dispatched(null); throw; } // foi pelo canal, mesmo sem saber se chegou
+            Channel.Dispatched(slow);
+            return slow == null;
         }
-        static bool Send(string uri, bool grantForeground)
+        // Confere o steam.exe que esta aberto agora. Demorado na primeira vez: nunca na interface.
+        public static void Prepare()
         {
+            try
+            {
+                using (var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
+                using (var key = root.OpenSubKey(SteamKey))
+                {
+                    uint pid;
+                    if (key != null && uint.TryParse(Convert.ToString(key.GetValue("SteamPID")), out pid) && pid != 0)
+                        Channel.Prepare(DesktopWindows.ProcessPath(pid));
+                }
+            }
+            catch (IOException) { }
+            catch (SecurityException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        // slow: por que o canal nao foi usado; nulo quando o comando foi entregue por ele.
+        static bool Send(string uri, bool input, out string slow)
+        {
+            slow = "Steam sem os dados do canal";
             lock (Sync)
             {
                 bool attemptedWrite = false;
@@ -62,7 +84,8 @@ namespace XGBP.Design
                         if (!uint.TryParse(Convert.ToString(key64.GetValue("SteamPID")), out pid64) || pid64 == 0 ||
                             !uint.TryParse(Convert.ToString(key32.GetValue("SteamPID")), out pid32) || pid32 != pid64) return false;
                         string executable = DesktopWindows.ProcessPath(pid64);
-                        if (!KnownClient(executable)) return false;
+                        string refusal = Channel.Refusal(executable, input);
+                        if (refusal != null) { slow = refusal; return false; }
                         using (var process = Process.GetProcessById((int)pid64))
                         using (var self = Process.GetCurrentProcess())
                         {
@@ -75,9 +98,9 @@ namespace XGBP.Design
                                     delegate { return key32.GetValue(PendingValue) as string; },
                                     delegate(string value) { attemptedWrite = true; key64.SetValue(PendingValue, value, RegistryValueKind.String); },
                                     delegate(string value) { attemptedWrite = true; key32.SetValue(PendingValue, value, RegistryValueKind.String); },
-                                    delegate { if (grantForeground) AllowSetForegroundWindow(pid64); },
+                                    delegate { if (!input) AllowSetForegroundWindow(pid64); },
                                     delegate { if (!signal.Set()) throw new IOException("A Steam não confirmou a sinalização do comando."); });
-                                return true;
+                                slow = null; return true;
                             }
                         }
                     }
@@ -88,25 +111,13 @@ namespace XGBP.Design
                     // Antes de escrever: protocolo normal. Depois de tentar escrever: entrega incerta,
                     // nao repetir por outro transporte nem apagar o comando que a Steam pode consumir.
                     if (attemptedWrite) throw new SteamDeliveryUncertainException(ex);
+                    slow = ex is SecurityException || ex is UnauthorizedAccessException ? NoPermission : "canal indisponivel (" + ex.GetType().Name + ")";
                     if (ex is IOException || ex is UnauthorizedAccessException || ex is SecurityException ||
                         ex is ArgumentException || ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception ||
                         ex is WaitHandleCannotBeOpenedException) return false;
                     throw;
                 }
             }
-        }
-        static bool KnownClient(string path)
-        {
-            if (string.IsNullOrEmpty(path) || !string.Equals(Path.GetFileName(path), "steam.exe", StringComparison.OrdinalIgnoreCase)) return false;
-            var file = new FileInfo(path);
-            if (string.Equals(path, verifiedPath, StringComparison.OrdinalIgnoreCase) &&
-                file.Length == verifiedLength && file.LastWriteTimeUtc.Ticks == verifiedStamp) return true;
-            string hash;
-            using (var input = file.OpenRead())
-            using (var sha = SHA256.Create()) hash = BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "");
-            if (hash != KnownSha256) return false;
-            verifiedPath = path; verifiedLength = file.Length; verifiedStamp = file.LastWriteTimeUtc.Ticks;
-            return true;
         }
         internal static void Queue(string command, Func<string> read64, Func<string> read32,
             Action<string> write64, Action<string> write32, Action foreground, Action signal)

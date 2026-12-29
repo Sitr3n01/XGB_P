@@ -106,6 +106,7 @@ namespace XGBP.Design
             foreach (string uri in new[] { SteamInput.Force("769"), SteamInput.Force("2420660"), "steam://open/library", null, SteamInput.Release + "\" -exit" })
                 check(!SteamFastNavigation.InputSupported(uri), "outros comandos nao entram no transporte da barra");
             VerifySteamInputCursor(check);
+            VerifySteamLogRotation(check);
             VerifyGuideDesktopRecovery(check);
             Action drain = null; var fifo = new SteamInputWorkQueue(delegate(Action run) { drain = run; });
             var order = new List<string>();

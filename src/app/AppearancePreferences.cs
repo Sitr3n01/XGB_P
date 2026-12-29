@@ -12,6 +12,8 @@ namespace XGBP.Design
         [DataMember(IsRequired = true)] public int Version = 1;
         [DataMember(IsRequired = true)] public bool ReducedMotion;
         [DataMember] public int ButtonIcons; // ButtonIconScheme; ausente em arquivos antigos = Automatico
+        [DataMember] public bool OwnColors; // ADR 0128: contorno verde em vez da cor do Windows; ausente = Windows, como antes
+        [DataMember] public int PanelMaterial; // ADR 0129; ausente ou desconhecido = padrao
         [DataMember] public int RailLayout; // ADR 0112: 1 com trilho, 2 sem trilho; ausente (0) segue o marcador da pasta
     }
     sealed partial class Preview
@@ -48,8 +50,10 @@ namespace XGBP.Design
                 try { state = ReadAppearancePreferences(path + ".bak"); }
                 catch (Exception) { state = new AppearancePreferenceState(); }
             }
-            motionReduced = state.ReducedMotion;
-        buttonIcons = state.ButtonIcons >= 0 && state.ButtonIcons <= (int)ButtonIconScheme.Xbox ? (ButtonIconScheme)state.ButtonIcons : ButtonIconScheme.Auto;
+            motionReduced = state.ReducedMotion; accentFollow = !state.OwnColors;
+            panelMaterial = Enum.IsDefined(typeof(PanelMaterial), state.PanelMaterial) ? (PanelMaterial)state.PanelMaterial : PanelMaterial.ThemeDark;
+            buttonIcons = state.ButtonIcons >= 0 && state.ButtonIcons <= (int)ButtonIconScheme.Xbox ? (ButtonIconScheme)state.ButtonIcons :
+                ButtonIconScheme.Auto;
             bool migrate; railHidden = RailHiddenFor(state, marker, out migrate);
             return migrate && primary;
         }
@@ -75,7 +79,8 @@ namespace XGBP.Design
         }
         AppearancePreferenceState AppearanceSnapshot()
         {
-            return new AppearancePreferenceState { ReducedMotion = motionReduced, ButtonIcons = (int)buttonIcons,
+            return new AppearancePreferenceState { ReducedMotion = motionReduced, ButtonIcons = (int)buttonIcons, OwnColors = !accentFollow,
+                PanelMaterial = (int)panelMaterial,
                 RailLayout = railHidden ? RailHiddenLayout : RailShownLayout };
         }
         void FlushAppearancePreferences()

@@ -147,7 +147,7 @@ namespace XGBP.Design
         void RefreshAudioView()
         {
             if (AudioEditing()) return;
-            if (AudioLayoutKey() != audioLayout) RebuildAudioView();
+            if (AudioLayoutKey() != audioLayout) ArriveWithMotion(RebuildAudioView);
             else { SyncAudioBindings(); SyncMediaVolume(); }
         }
         bool AudioEditing()
@@ -205,8 +205,8 @@ namespace XGBP.Design
         }
         void AudioCaption(Panel parent, string label)
         {
-            var text = Text(label, 12, "Muted"); text.FontWeight = FontWeights.SemiBold;
-            text.Margin = new Thickness(0, 8, 0, 6); parent.Children.Add(text);
+            // Mais junto que o Caption dos outros paineis: o Som divide a altura com o mixer.
+            var text = Text(label, 14, "Muted"); text.Margin = new Thickness(0, 9, 0, 7); parent.Children.Add(text);
         }
         void AddDeviceSelector(Panel parent, int flow)
         {
@@ -227,7 +227,7 @@ namespace XGBP.Design
                 });
                 FlyoutChoice(b);
             }
-            if (!audioSnapshot.Devices.Exists(d => d.Flow == flow)) AudioCaption(choices, "Nenhum dispositivo conectado.");
+            if (!audioSnapshot.Devices.Exists(d => d.Flow == flow)) choices.Children.Add(RowNote(Text("Nenhum dispositivo conectado.", 14, "Muted")));
         }
         void BuildAudioPanel(bool reset)
         {
@@ -268,13 +268,13 @@ namespace XGBP.Design
             var heading = new DockPanel { Margin = new Thickness(0, 12, 0, 8) };
             Grid.SetRow(heading, 1); layout.Children.Add(heading);
             var count = Text(groups.Count.ToString(), 13, "Muted"); DockPanel.SetDock(count, Dock.Right); heading.Children.Add(count);
-            heading.Children.Add(Text("Mixer de aplicativos", 18, "TextPrimary"));
+            heading.Children.Add(Text("APLICATIVOS", 14, "Muted"));
             var apps = new StackPanel();
             audioAppsScroll = new ScrollViewer { Content = apps, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false, Padding = new Thickness(0, 0, 6, 0) };
             Grid.SetRow(audioAppsScroll, 2); layout.Children.Add(audioAppsScroll);
             foreach (var group in groups) AddAudioVolume(apps, group.Name, "app-" + group.Key, null, group.Sessions.ToArray(), group.IconPath);
-            if (groups.Count == 0) AudioCaption(apps, "Apps aparecem aqui ao abrir uma sessão de áudio.");
+            if (groups.Count == 0) apps.Children.Add(RowNote(Text("Apps aparecem aqui ao abrir uma sessão de áudio.", 14, "Muted")));
             var bottom = new StackPanel { Margin = new Thickness(0, 10, 0, 0) }; Grid.SetRow(bottom, 3); layout.Children.Add(bottom);
             AudioButton(bottom, "Abrir Som do Windows  ↗", "windows", OpenWindowsAudio);
             SyncAudioBindings();
@@ -303,8 +303,10 @@ namespace XGBP.Design
         void AddAudioVolume(Panel parent, string title, string key, string deviceId, string[] sessionIds, string iconPath)
         {
             var binding = new AudioBinding { Key = key, DeviceId = deviceId, SessionIds = sessionIds };
+            // As bordas do texto das linhas (12). O mixer rola e ja cede 6 a barra de rolagem; o template do slider acrescenta 6.
+            double right = sessionIds == null ? 12 : 6;
             var block = new StackPanel { Margin = new Thickness(0, 3, 0, sessionIds == null ? 4 : 10) }; parent.Children.Add(block);
-            var label = new DockPanel { Margin = new Thickness(0, 0, 0, 3) }; block.Children.Add(label);
+            var label = new DockPanel { Margin = new Thickness(12, 0, right, 3) }; block.Children.Add(label);
             binding.Value = Text("—", 14, "Muted"); binding.Value.MinWidth = 44; binding.Value.TextAlignment = TextAlignment.Right;
             DockPanel.SetDock(binding.Value, Dock.Right); label.Children.Add(binding.Value);
             if (sessionIds != null)
@@ -316,9 +318,9 @@ namespace XGBP.Design
                     new Image { Source = image, Width = 20, Height = 20 };
                 icon.Width = 20; icon.Margin = new Thickness(0, 0, 8, 0); icon.VerticalAlignment = VerticalAlignment.Center; label.Children.Add(icon);
             }
-            var name = Text(title, 15, "TextPrimary"); name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis;
+            var name = Text(title, 16, "TextPrimary"); name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis;
             name.ToolTip = title; label.Children.Add(name);
-            var row = new Grid(); row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            var row = new Grid { Margin = new Thickness(11, 0, right - 6, 0) }; row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); block.Children.Add(row);
             binding.Mute = new Button { Width = 34, Height = 34, Style = (Style)window.FindResource("MuteButton"), Tag = key + "-mute" };
             WireMotion(binding.Mute);

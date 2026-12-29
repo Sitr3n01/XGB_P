@@ -127,10 +127,10 @@ namespace XGBP.Design
                 if ((scenario & 1) != 0) mediaSessions.Reverse();
                 if ((scenario & 2) != 0) mediaSessions[0].Status = "closed";
                 if ((scenario & 4) != 0) mediaSessions[1].Current = true;
-                mediaPinned = scenario % 3 == 0 ? mediaSessions[0].Key : scenario % 3 == 1 ? "missing" : null;
+                mediaHeld = null; mediaPinned = scenario % 3 == 0 ? mediaSessions[0].Key : scenario % 3 == 1 ? "missing" : null;
                 var choices = MediaChoices();
-                var expected = choices.Find(s => s.Key == mediaPinned) ?? choices.Find(s => s.Current) ??
-                    choices.Find(s => s.Playing) ?? (choices.Count == 0 ? null : choices[0]);
+                var expected = choices.Find(s => s.Key == mediaPinned) ?? choices.Find(s => s.Playing && s.Current) ??
+                    choices.Find(s => s.Playing) ?? choices.Find(s => s.Current) ?? (choices.Count == 0 ? null : choices[0]);
                 PerformanceCheck(MediaSelected() == expected, "selecao de midia divergiu no caso " + scenario);
             }
             mediaSessions = original; mediaPinned = pin; SetPanel(0); Show();
@@ -173,7 +173,12 @@ namespace XGBP.Design
             PerformanceCheck(!feedbackTimer.IsEnabled, "feedback expirado reteve timer");
             feedbackNow = oldNow; activationMode = true; SetPanel(3); Show(); RefreshPresentationTimers();
             PerformanceCheck(perfTimer.IsEnabled && !connectionsTimer.IsEnabled && !openAppsTimer.IsEnabled, "agenda nao segue painel");
+            SetPanel(RemotePlayPanel); RefreshPresentationTimers();
+            PerformanceCheck(remoteTimer.IsEnabled && !perfTimer.IsEnabled, "leitura do Remote Play nao segue o painel");
+            remotePlay.Configure(false, null); RefreshPresentationTimers();
+            PerformanceCheck(!remoteTimer.IsEnabled, "Remote Play desligado ainda acorda"); ExampleRemotePlay();
             SetPanel(5); RefreshPresentationTimers();
+            PerformanceCheck(!remoteTimer.IsEnabled, "leitura do Remote Play continuou fora do painel");
             PerformanceCheck(connectionsTimer.IsEnabled && !perfTimer.IsEnabled, "mudanca de painel manteve sensor desnecessario");
             Hide(); presentationSchedulingTesting = false;
         }

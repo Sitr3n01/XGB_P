@@ -14,7 +14,7 @@ namespace XGBP.Design
         DispatcherTimer[] presentationTimers;
         void StartPresentationScheduling()
         {
-            presentationTimers = new[] { clock, repeat, audioTimer, openAppsTimer, mediaTimer, perfTimer, connectionsTimer, feedbackTimer };
+            presentationTimers = new[] { clock, repeat, audioTimer, openAppsTimer, mediaTimer, perfTimer, connectionsTimer, feedbackTimer, remoteTimer };
             presentationReady = true;
             window.IsVisibleChanged += delegate { RefreshPresentationTimers(); };
             window.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(delegate { RefreshPresentationTimers(); }), true);
@@ -36,6 +36,7 @@ namespace XGBP.Design
         {
             if (!presentationReady || verify && !presentationSchedulingTesting) return;
             if (disposed) { foreach (var timer in PresentationTimers()) timer.Stop(); return; }
+            EnsureSystemKeyboard();
             bool visible = window.IsVisible;
             // A decisao PS, teclado e saida do FSE precisam de 40 ms mesmo com a barra fechada.
             bool fast = visible || guideCycleActive || gamingModeExitPending || steamGate || kbVisible || kbSuspended || kbPending != IntPtr.Zero;
@@ -50,6 +51,7 @@ namespace XGBP.Design
             NeedTimer(mediaTimer, visible && MediaPanel() || mediaSeekTarget >= 0 || mediaDeferred != null);
             NeedTimer(perfTimer, visible && panel == 3);
             NeedTimer(connectionsTimer, visible && panel == 5);
+            NeedTimer(remoteTimer, RemotePolling);
             NeedTimer(feedbackTimer, feedbackNotices.Count > 0 || launchingGame != null || closingGame != null || closingApp != null || pauseNotices.Count > 0);
         }
         // Snapshots ja possuem no maximo uma leitura em voo por subsistema. Render/input precedem sua aplicacao.

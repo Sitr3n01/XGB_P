@@ -140,7 +140,8 @@ namespace XGBP.Design
                     string status = error == null ? gamesView.Status : "Não foi possível atualizar os jogos. Última leitura preservada: " + error;
                     if (status != lastGamesStatus) { lastGamesStatus = status; if (!string.IsNullOrEmpty(status)) WriteLog("jogos: " + status); }
                     if (error != null) gamesNextCatalog = DateTime.UtcNow.AddSeconds(10);
-                    CheckGameLaunch(fresh, readVersion); CheckGameClose(fresh, readVersion); CheckPauseFeedback(fresh, readVersion); UpdateGamesPolling(); RenderGames(false);
+                    CheckGameLaunch(fresh, readVersion); CheckGameClose(fresh, readVersion); CheckPauseFeedback(fresh, readVersion);
+                        UpdateGamesPolling(); ArriveWithMotion(delegate { RenderGames(false); });
                 });
             });
         }

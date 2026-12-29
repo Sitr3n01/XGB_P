@@ -54,11 +54,12 @@ function Invoke-XgbCompile {
         "/resource:$app\DualSense.svg,DualSense.svg", "/win32manifest:$app\DesignPreview.manifest")
     if ($Tests) { $options += '/define:XGB_VERIFY' }
     foreach ($assembly in @('System.dll', 'System.Core.dll', 'System.Xaml.dll', 'System.Windows.Forms.dll',
-        'System.Drawing.dll', 'System.Management.dll', 'System.Runtime.Serialization.dll', 'System.Xml.dll')) { $options += "/r:$assembly" }
+        'System.Drawing.dll', 'System.Management.dll', 'System.Numerics.dll',
+        'System.Runtime.Serialization.dll', 'System.Xml.dll')) { $options += "/r:$assembly" }
     foreach ($assembly in @('WindowsBase.dll', 'PresentationCore.dll', 'PresentationFramework.dll', 'UIAutomationClient.dll',
         'UIAutomationTypes.dll', 'UIAutomationProvider.dll')) { $options += ('/r:' + (Join-Path $compiler.Wpf $assembly)) }
     foreach ($assembly in @('System.Runtime.dll', 'System.Runtime.WindowsRuntime.dll',
-        'System.Runtime.InteropServices.WindowsRuntime.dll')) { $options += ('/r:' + (Join-Path $compiler.Framework $assembly)) }
+        'System.Runtime.InteropServices.WindowsRuntime.dll', 'System.Numerics.Vectors.dll')) { $options += ('/r:' + (Join-Path $compiler.Framework $assembly)) }
     foreach ($metadata in @('Windows.Foundation', 'Windows.Media', 'Windows.Storage', 'Windows.ApplicationModel',
         'Windows.Networking', 'Windows.Devices', 'Windows.UI')) { $options += ('/r:' + (Join-Path $compiler.WinMetadata ($metadata + '.winmd'))) }
     & $compiler.Csc @options @sources

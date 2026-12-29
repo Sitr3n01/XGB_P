@@ -45,11 +45,11 @@ Trocar o arquivo no mesmo caminho mantém a liberação. Para remover, use `--ap
 Abra o `XGB_P.exe` pelo Explorer. O app começa na bandeja, com uma instância por sessão.
 
 - **No modo Xbox:** PS abre e fecha a barra. O ícone da bandeja também.
-- **No desktop:** o PS continua com a Steam. A barra abre pela bandeja.
+- **No desktop:** ligue **Usar a barra no desktop** em Configurações → ABRIR A BARRA ou na bandeja. Sem isso, a barra não abre fora do modo Xbox.
 - **Navegação:** direcional ou analógico esquerdo navegam, analógico direito rola, ✕ confirma, círculo volta, L1/R1 trocam de painel, L2/R2 paginam.
 - **Encerrar:** **Encerrar XGB_P** na bandeja ou nas Configurações. Jogos pausados pelo XGB_P são retomados ao encerrar; depois de uma queda, reabra o app para retomá-los.
 
-**Administrador.** Steam e DSX costumam rodar elevados, e o Windows não deixa um app comum trazer o foco de volta sobre eles. Ligue **Sempre executar como administrador** em Configurações se a barra abrir sem foco; a elevação sempre passa pelo UAC.
+**Administrador.** Steam e DSX costumam rodar elevados, e o Windows não deixa um app comum trazer o foco de volta sobre eles. Ligue **Sempre como administrador** em Configurações se a barra abrir sem foco; a elevação sempre passa pelo UAC.
 
 **Barra de tarefas no modo Xbox.** Algumas barras de tarefas (a do Start11, por exemplo) somem no modo Xbox, mas continuam reservando o espaço delas na tela. Com **Ocultar a barra de tarefas** ligado (Configurações → MODO XBOX, ligado por padrão), o XGB_P liga a ocultação automática da barra de tarefas do Windows ao entrar no modo Xbox e devolve ao sair. Se você já usava a ocultação automática, ela fica como está.
 
@@ -60,6 +60,14 @@ Abra o `XGB_P.exe` pelo Explorer. O app começa na bandeja, com uma instância p
 **Win+G** abre a Game Bar original do Windows. Ele só abre o XGB_P com uma ponte local que não é distribuída.
 
 **Abra pelo Explorer, por um atalho ou pela inicialização do Windows,** e não a partir de um app empacotado (como apps de assistentes de IA). Esses apps virtualizam o `%LOCALAPPDATA%` dos processos que iniciam: o XGB_P aberto por eles grava numa cópia privada dos dados e é encerrado quando o app é atualizado.
+
+## Novidades depois da 3.1.0
+
+- **Tela** (Configurações → TELA → Resolução e telas): resolução, taxa de atualização e modo de exibição. A mudança volta sozinha em 20 segundos se você não escolher **Manter**.
+- **Fundo dos painéis** (Configurações → INTERFACE): acrílico neutro, cor do tema, cor do tema escura ou sólido. **Contorno com a cor do Windows** liga ou desliga o destaque.
+- **Mídia:** com duas ou mais fontes, a seta do player ou □ troca de uma para outra.
+- **Fechar teclado do Windows no jogo** (Configurações → TECLADO VIRTUAL), ligado de fábrica.
+- **Remote Play**, desligado de fábrica: [guia](remote-play.md).
 
 ## Recursos da 3.1.0
 

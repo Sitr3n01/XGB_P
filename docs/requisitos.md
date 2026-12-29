@@ -6,7 +6,7 @@ Barra de jogo para o modo Xbox do Windows 11, feita para o Steam Big Picture e o
 
 | Entrada | Ação |
 |---|---|
-| PS (modo Xbox) | Abre e fecha a barra |
+| PS (modo Xbox, ou desktop com a opção ligada) | Abre e fecha a barra |
 | Direcional e analógico esquerdo | Navegam |
 | Analógico direito | Rola |
 | Confirmar (✕) | Ativa |
@@ -31,6 +31,17 @@ A leitura HID é compartilhada e somente leitura: nenhum relatório de LED, vibr
 
 Não há botão de preferência sem efeito nem ação simulada no fluxo normal. Dados de teste e efeitos substituídos existem só na build de verificação.
 
+## Novidades depois da 3.1.0
+
+- **Barra no desktop** pelo PS, Win+G e bandeja, com uma opção só ([ADR 0119](decisoes/0119-barra-no-desktop-pelo-ps.md)).
+- **Remote Play** opcional com Sunshine e Moonlight, e a barra pelo controle do aparelho com a sessão provada (ADRs [0120](decisoes/0120-remote-play-com-sunshine-e-moonlight.md) a [0123](decisoes/0123-barra-pelo-controle-do-aparelho.md)).
+- **Tela:** resolução, taxa e modo de exibição, com volta automática ([ADR 0127](decisoes/0127-tela-nas-configuracoes.md)).
+- **Aparência:** fundo dos painéis com o desfoque do Windows, linhas com um molde só e primeira visita sem salto (ADRs [0129](decisoes/0129-fundo-dos-paineis-com-desfoque-do-windows.md), [0131](decisoes/0131-espacos-das-configuracoes.md) e [0132](decisoes/0132-primeira-visita-sem-salto.md)).
+- **Mídia** de qualquer aplicativo, com seta para trocar ([ADR 0130](decisoes/0130-fonte-da-midia-com-seta.md)).
+- **Correções:** canal rápido da Steam depois de uma atualização dela, teclado do Windows sobre jogos e jogo que se minimiza ao abrir a barra (ADRs [0124](decisoes/0124-canal-da-steam-provado-por-uso.md) a [0126](decisoes/0126-jogo-que-se-minimiza-ao-abrir-a-barra.md)).
+
+Sem teste sobre um jogo real: fundo com desfoque, teclado do Windows, jogo que se minimiza e barra pelo aparelho.
+
 ## Novidades da 3.1.0
 
 Jogos do Xbox e do Game Pass no catálogo, foco do teclado conferido ao voltar ao jogo e mouse nos sliders (ADRs [0115](decisoes/0115-entrega-do-foco-de-entrada-ao-jogo.md)–[0117](decisoes/0117-jogos-do-xbox-no-catalogo.md)). Sem teste num jogo real do Xbox nem no modo Xbox.
@@ -49,6 +60,7 @@ Pesquisa de programas, Home reorganizada, trilho opcional, opções AMD ampliada
 | DSX e DualSense | Sim | Controle; o executável precisa estar liberado no HidHide |
 | AMD Software: Adrenalin Edition | Não | Painéis Gravação e AMD |
 | HWiNFO e RTSS | Não | Métricas do painel Desempenho |
+| Sunshine (host) e Moonlight (aparelho) | Não | Remote Play; instalados pela pessoa, das fontes oficiais |
 | Ponte local de ativação | Não | Win+G; não distribuída ([ADR 0002](decisoes/0002-identidade-do-pacote-da-game-bar.md)) |
 
 Sons da interface são opcionais: o app toca arquivos WAV locais em `%LOCALAPPDATA%\XGB_P\sons` quando existem e fica em silêncio quando não existem. Nenhum som é distribuído.

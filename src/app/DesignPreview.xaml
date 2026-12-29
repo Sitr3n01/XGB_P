@@ -5,31 +5,36 @@
         AllowsTransparency="True" Background="Transparent" Topmost="True" ShowInTaskbar="False"
         FontFamily="Segoe UI" Foreground="{DynamicResource TextPrimary}">
   <Window.Resources>
-    <!-- Superficies escuras locais; destaque do Windows com contraste (ADR 0055). Nomes Green historicos. -->
+    <!-- Destaque do Windows com contraste (ADR 0055) ; superficies em AccentSurfaces.cs (ADR 0129).
+         Nomes Green historicos. -->
     <design:AccentState x:Key="AccentState"/>
     <SolidColorBrush x:Key="XboxGreen" Color="{Binding Fill, Source={StaticResource AccentState}}"/>
     <SolidColorBrush x:Key="FocusGreen" Color="{Binding Focus, Source={StaticResource AccentState}}"/>
     <SolidColorBrush x:Key="AccentText" Color="{Binding Text, Source={StaticResource AccentState}}"/>
     <SolidColorBrush x:Key="TextPrimary" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="Muted" Color="#BFBFBF"/>
+    <SolidColorBrush x:Key="Muted" Color="{Binding Muted, Source={StaticResource AccentState}}"/>
     <SolidColorBrush x:Key="ToggleTrackOn" Color="#606060"/>
     <SolidColorBrush x:Key="ToggleThumbOn" Color="#101010"/>
-    <SolidColorBrush x:Key="SurfaceRail" Color="#F2141414"/>
-    <SolidColorBrush x:Key="SurfacePanel" Color="#FA1F1F1F"/>
-    <SolidColorBrush x:Key="SurfaceCard" Color="#2B2B2B"/>
-    <SolidColorBrush x:Key="SurfaceHover" Color="#383838"/>
-    <SolidColorBrush x:Key="SurfaceSelected" Color="#333333"/>
-    <SolidColorBrush x:Key="SurfacePressed" Color="#404040"/>
-    <SolidColorBrush x:Key="Divider" Color="#404040"/>
-    <SolidColorBrush x:Key="MeterTrack" Color="#505050"/>
+    <SolidColorBrush x:Key="SurfaceRail" Color="{Binding Rail, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="SurfacePanel" Color="{Binding Panel, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="SurfaceCard" Color="{Binding Card, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="SurfaceHover" Color="{Binding Hover, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="SurfaceSelected" Color="{Binding Selected, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="SurfacePressed" Color="{Binding Pressed, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="Divider" Color="{Binding Divider, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="MeterTrack" Color="{Binding Meter, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="HoverShadeBrush" Color="{Binding Shade, Source={StaticResource AccentState}}"/>
     <SolidColorBrush x:Key="Critical" Color="#FF99A4"/>
     <SolidColorBrush x:Key="FeedbackWarning" Color="#F2C94C"/>
     <!-- Vermelho do botao fechar das janelas do Windows. -->
     <SolidColorBrush x:Key="CloseRed" Color="#E81123"/>
-    <SolidColorBrush x:Key="Backdrop" Color="#48000000"/>
-    <SolidColorBrush x:Key="SurfaceFlyout" Color="#2C2C2C"/>
-    <SolidColorBrush x:Key="DescriptionSurface" Color="#2B2B2B"/>
-    <SolidColorBrush x:Key="DescriptionBorder" Color="#454545"/>
+    <SolidColorBrush x:Key="Backdrop" Color="{Binding Dim, Source={StaticResource AccentState}}"/>
+    <!-- Glifos sobre branco e contorno dos selos: sempre escuro, com qualquer fundo de painel. -->
+    <SolidColorBrush x:Key="SurfaceInk" Color="#141414"/>
+    <SolidColorBrush x:Key="PanelEdge" Color="{Binding Edge, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="SurfaceFlyout" Color="{Binding Flyout, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="DescriptionSurface" Color="{Binding Description, Source={StaticResource AccentState}}"/>
+    <SolidColorBrush x:Key="DescriptionBorder" Color="{Binding DescriptionEdge, Source={StaticResource AccentState}}"/>
     <SolidColorBrush x:Key="DescriptionForeground" Color="#F2F2F2"/>
     <SolidColorBrush x:Key="ScrollLine" Color="#8C8C8C"/>
     <SolidColorBrush x:Key="ScrollLineActive" Color="#C8C8C8"/>
@@ -142,7 +147,7 @@
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
         <Border x:Name="ArrowFrame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="1" CornerRadius="10">
-          <Grid><Border x:Name="HoverShade" Background="#D92B2B2B" CornerRadius="8" Opacity="0" IsHitTestVisible="False"/>
+          <Grid><Border x:Name="HoverShade" Background="{StaticResource HoverShadeBrush}" CornerRadius="8" Opacity="0" IsHitTestVisible="False"/>
           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
         </Border>
         <ControlTemplate.Triggers>
@@ -181,6 +186,21 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="MediaSwitch" TargetType="Button" BasedOn="{StaticResource Action}">
+      <Setter Property="Background" Value="{StaticResource SurfaceHover}"/><Setter Property="Padding" Value="0"/><Setter Property="Margin" Value="0"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="MediaFrame" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" CornerRadius="7">
+          <Grid><Border x:Name="HoverShade" Background="{StaticResource SurfacePressed}" CornerRadius="5" Opacity="0" IsHitTestVisible="False"/>
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="MediaFrame" Property="BorderBrush" Value="{StaticResource FocusGreen}"/>
+            <Setter TargetName="MediaFrame" Property="Background" Value="{StaticResource SurfaceSelected}"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="MediaFrame" Property="Background" Value="{StaticResource SurfacePressed}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="MediaPrimary" TargetType="Button" BasedOn="{StaticResource MediaButton}">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
         <Border x:Name="PrimaryRing" BorderBrush="Transparent" BorderThickness="2" CornerRadius="100" Padding="2">
@@ -208,7 +228,7 @@
         <Border x:Name="SliderFocus" Background="Transparent" BorderThickness="2" BorderBrush="Transparent" CornerRadius="5" Padding="4,0">
           <Track x:Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}">
             <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource SliderTrackButton}" Background="{StaticResource XboxGreen}" Command="{x:Static Slider.DecreaseLarge}"/></Track.DecreaseRepeatButton>
-            <Track.Thumb><Thumb Width="6" Height="18"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{StaticResource TextPrimary}" BorderBrush="{StaticResource SurfacePanel}" BorderThickness="1" CornerRadius="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+            <Track.Thumb><Thumb Width="6" Height="18"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{StaticResource TextPrimary}" BorderBrush="{StaticResource SurfaceInk}" BorderThickness="1" CornerRadius="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
             <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource SliderTrackButton}" Background="{StaticResource MeterTrack}" Command="{x:Static Slider.IncreaseLarge}"/></Track.IncreaseRepeatButton>
           </Track>
         </Border>
@@ -242,7 +262,7 @@
           <Grid.ColumnDefinitions><ColumnDefinition Width="92"/><ColumnDefinition Width="16"/><ColumnDefinition Width="480"/></Grid.ColumnDefinitions>
           <design:MotionHeightSurface x:Name="HeightSurface" Grid.ColumnSpan="3" Visibility="Collapsed" IsHitTestVisible="False"/>
           <!-- RailItems descansa (menor e apagado) com o foco no painel; ver Motion.cs (RailFocus). -->
-          <Border x:Name="RailFrame" Background="{StaticResource SurfaceRail}" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="22" Padding="11,18">
+          <Border x:Name="RailFrame" Background="{StaticResource SurfaceRail}" BorderBrush="{StaticResource PanelEdge}" BorderThickness="1" CornerRadius="22" Padding="11,18">
             <DockPanel x:Name="RailItems">
               <!-- Configuracoes e energia ficam presas ao pe do trilho; energia e o ultimo item. -->
               <StackPanel x:Name="RailBottom" DockPanel.Dock="Bottom">
@@ -260,10 +280,11 @@
                   <Viewbox Width="24" Height="24"><Path Stretch="Uniform" Data="M0,0 L36,0 36,36 25.5,25.5 25.5,10.5 10.5,10.5 Z M10.5,14.9 L0,25.5 0,36 10.5,36 21.1,25.5 10.5,25.5 Z"
                     Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/></Viewbox>
                 </Button>
+                <Button x:Name="RemotePlay" Style="{StaticResource Rail}" ToolTip="Remote Play" Tag="remote-play"/>
               </StackPanel>
             </DockPanel>
           </Border>
-          <Border x:Name="PanelFrame" Grid.Column="2" Background="{StaticResource SurfacePanel}" BorderBrush="{StaticResource Divider}" BorderThickness="1" CornerRadius="22" Padding="28">
+          <Border x:Name="PanelFrame" Grid.Column="2" Background="{StaticResource SurfacePanel}" BorderBrush="{StaticResource PanelEdge}" BorderThickness="1" CornerRadius="22" Padding="28">
             <Grid x:Name="PanelContent">
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <TextBlock x:Name="PanelTitle" Text="Início" FontSize="33" FontWeight="SemiBold" Margin="0,0,0,20"/>

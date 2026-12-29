@@ -185,8 +185,7 @@ namespace XGBP.Design
             bool available = p.Power.Known && p.Power.BalancedPlan;
             string label = !p.Power.Known ? "Modo de energia indisponível" :
                 p.Power.BalancedPlan ? PowerMode.Name(CurrentPowerMode()) : "Indisponível fora do plano Equilibrado";
-            var text = (TextBlock)perfModeButton.Content;
-            text.Text = label + (available ? perfExpanded ? "   ▴" : "   ▾" : "");
+            SetPanelLabel(perfModeButton, label + (available ? perfExpanded ? "   ▴" : "   ▾" : ""));
             perfModeButton.ToolTip = label; System.Windows.Automation.AutomationProperties.SetName(perfModeButton, "Modo de energia · " + label);
             if (!available && perfModeButton.IsKeyboardFocused) FocusNavigation(3);
             perfModeButton.IsEnabled = available; perfModeButton.Opacity = available ? 1 : .5;

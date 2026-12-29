@@ -125,7 +125,7 @@ namespace XGBP.Design
             var startup = ToggleSetting(body, "Iniciar com o Windows", startupOn, "launch-startup", ToggleStartup, startupDetail);
             startup.ToolTip = "Inicia na bandeja ao entrar no Windows. Também pode ser desativado pelo Gerenciador de Tarefas ou pelos Aplicativos de inicialização.";
             startup.IsEnabled = startupReadError == null && (!startupState.Registered || startupState.Owned);
-            var admin = ToggleSetting(body, "Sempre executar como administrador", launchPreferences.AlwaysAdmin, "launch-admin", ToggleAlwaysAdmin);
+            var admin = ToggleSetting(body, "Sempre como administrador", launchPreferences.AlwaysAdmin, "launch-admin", ToggleAlwaysAdmin);
             admin.ToolTip = "Vale na próxima abertura. O Windows pedirá confirmação do UAC; cancelar impede a abertura. Desligar vale na próxima execução.";
             ConnectionButton(body, "Aplicativos de inicialização", "↗", "launch-windows", delegate { OpenWindowsPage("ms-settings:startupapps", "Aplicativos de inicialização"); });
         }
@@ -133,9 +133,10 @@ namespace XGBP.Design
         void AddDesktopWinGSetting()
         {
             // Espacos inseparaveis: "Win + G" nao quebra no meio da linha.
-            ConnectionNote(GuideName + " ou Win\u00a0+\u00a0G abre a barra no modo Xbox. No desktop, só Win\u00a0+\u00a0G, com a opção abaixo ligada.");
-            var desktop = ToggleSetting(body, "Permitir Win+G no desktop", launchPreferences.DesktopWinG, "launch-desktop-wing", ToggleDesktopWinG);
-            desktop.ToolTip = "No desktop, somente Win+G abre e fecha a barra. " + (XboxIcons ? "O botão Xbox" : "O botão PS") + " continua restrito ao modo Xbox. Também disponível na bandeja.";
+            ConnectionNote(GuideName + " ou Win\u00a0+\u00a0G abre a barra no modo Xbox. Com a opção abaixo ligada, também no desktop.");
+            var desktop = ToggleSetting(body, "Usar a barra no desktop", launchPreferences.DesktopWinG, "launch-desktop-wing", ToggleDesktopWinG);
+            desktop.ToolTip = "No desktop, " + (XboxIcons ? "o botão Xbox" : "o botão PS") +
+                ", Win+G e a bandeja abrem e fecham a barra. O teclado virtual só abre sozinho no modo Xbox. Também disponível na bandeja.";
         }
         void ToggleStartup()
         {
@@ -170,10 +171,11 @@ namespace XGBP.Design
                 if (desktopWinGTray != null) desktopWinGTray.Checked = next.DesktopWinG;
                 ActivationAllowed();
                 if (window.IsVisible && panel == 5) RebuildSettings("launch-desktop-wing");
-                Feedback(next.DesktopWinG ? "Salvo. Win+G pode abrir a barra no desktop; " + GuideName + " continua somente no modo Xbox." : "Salvo. Win+G no desktop desligado.");
-                WriteLog("ativacao: preferencia Win+G desktop=" + next.DesktopWinG);
+                Feedback(next.DesktopWinG ? "Salvo. No desktop, " + GuideName + " e Win+G também abrem a barra." : "Salvo. No desktop, a barra não abre mais.");
+                WriteLog("ativacao: preferencia barra no desktop=" + next.DesktopWinG);
             }
-            catch (Exception ex) { Feedback("Não foi possível salvar a preferência de Win+G no desktop.", FeedbackKind.Error); WriteLog("ativacao: preferencia desktop falhou | " + ex.Message); }
+            catch (Exception ex) { Feedback("Não foi possível salvar a preferência da barra no desktop.", FeedbackKind.Error);
+                WriteLog("ativacao: preferencia desktop falhou | " + ex.Message); }
         }
     }
 }
